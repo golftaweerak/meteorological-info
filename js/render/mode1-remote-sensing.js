@@ -394,7 +394,7 @@ function render1BSatellite(ctx, stageRect, state, opts) {
 
   if (!narrow && state.layers?.showSecondaryLabels !== false) {
     drawCleanLabel(ctx, 'มุมมองดาวเทียม', x + padX + 4, satTop - 10, stageRect, { isDark, fontSize: 9.5, tier: 'secondary', align: 'left' });
-    drawCleanLabel(ctx, 'ภาคตัดขวางบรรยากาศ', x + padX + 4, atmoTop - 10, stageRect, { isDark, fontSize: 9.5, tier: 'secondary', align: 'left' });
+    drawCleanLabel(ctx, 'ภาพตัดขวางบรรยากาศ', x + padX + 8, atmoTop + 14, stageRect, { isDark, fontSize: 9.5, tier: 'secondary', align: 'left' });
   }
   if (!sat.isDaytime && sat.channel === 'vis') {
     queue.push({

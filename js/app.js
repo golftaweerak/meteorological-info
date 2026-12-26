@@ -876,7 +876,28 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     disposeGlobeEngine();
   });
 
-  window.addEventListener('resize', () => { renderQuickControls(); invalidateMetrics(); drawCurrent(); });
+  const narrowSplitMq = window.matchMedia?.('(max-width: 1023px)');
+  const enforceSplitViewportGuard = () => {
+    if ((narrowSplitMq ? narrowSplitMq.matches : window.innerWidth < 1024) && state.splitActive) {
+      state.splitActive = false;
+      document.body.classList.remove('mi-split-active');
+      splitBtn?.setAttribute('aria-pressed', 'false');
+      const cp = document.getElementById('panelCharts');
+      if (cp) cp.hidden = state.activeMode !== 'charts';
+    }
+  };
+  narrowSplitMq?.addEventListener?.('change', () => {
+    enforceSplitViewportGuard();
+    invalidateMetrics();
+    drawCurrent();
+  });
+
+  window.addEventListener('resize', () => {
+    enforceSplitViewportGuard();
+    renderQuickControls();
+    invalidateMetrics();
+    drawCurrent();
+  });
   if (typeof MutationObserver === 'function') {
     const mo = new MutationObserver(() => { invalidateMetrics(); drawCurrent(); });
     mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });

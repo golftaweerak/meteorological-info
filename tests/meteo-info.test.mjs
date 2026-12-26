@@ -280,7 +280,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v11/);
+  assert.match(sw, /meteorological-info-v12/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',

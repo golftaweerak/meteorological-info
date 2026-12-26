@@ -93,7 +93,8 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
   const isSea = mod.terrain.id === 'sea';
   const isMtn = mod.terrain.id === 'mountain';
   const isRainy = mod.modifiedRhPct >= 70;
-  const isHotDry = mod.modifiedTempC >= 32 && mod.modifiedRhPct < 55;
+  const isWarmHumid = !isMtn && !isRainy && mod.modifiedTempC >= 24 && mod.modifiedRhPct >= 55;
+  const isHotDry = !isMtn && !isRainy && mod.modifiedTempC >= 24 && !isWarmHumid;
 
   // Frame
   ctx.save();
@@ -103,13 +104,13 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
   ctx.lineWidth = 1.2;
   ctx.strokeRect(bx, by, bw, bh);
 
-  // --- Top 52%: Scenic Thailand Weather Impact Viewport ---
-  const scH = Math.max(70, bh * 0.50);
+  // --- Top 47%: Scenic Thailand Weather Impact Viewport ---
+  const scH = Math.max(66, bh * 0.47);
   const scPad = 8;
   const sx = bx + scPad;
   const sy = by + 24;
   const sw = bw - scPad * 2;
-  const sh = scH - 12;
+  const sh = scH - 18;
   const groundY = sy + sh * 0.80;
 
   ctx.save();
@@ -124,6 +125,9 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
   } else if (isHotDry) {
     sky.addColorStop(0, isDark ? '#451a03' : '#fde68a');
     sky.addColorStop(1, isDark ? '#9a3412' : '#fef3c7');
+  } else if (isWarmHumid) {
+    sky.addColorStop(0, isDark ? '#1e3a5f' : '#38bdf8');
+    sky.addColorStop(1, isDark ? '#0f766e' : '#e0f2fe');
   } else if (isMtn) {
     sky.addColorStop(0, isDark ? '#0f172a' : '#7dd3fc');
     sky.addColorStop(1, isDark ? '#334155' : '#fef3c7');
@@ -199,8 +203,12 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
       ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9);
     }
     ctx.stroke();
+  } else if (isWarmHumid) {
+    // Warm humid partly cloudy sky
+    drawLowBezierCloud(ctx, sx + sw * 0.62, sy + sh * 0.38, sw * 0.44, 22, isDark);
+    drawGroundedStationHut(ctx, sx + sw * 0.34, groundY, Math.min(1.0, sw / 240), isDark);
   } else {
-    // Crisp clear sky with brisk dry winter breeze streaks
+    // Crisp clear sky with brisk dry winter breeze streaks (or hot-dry breeze)
     ctx.strokeStyle = isHotDry ? 'rgba(251, 146, 60, 0.55)' : 'rgba(186, 230, 253, 0.72)';
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 4; i += 1) {
@@ -218,7 +226,11 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
 
   const weatherBadge = isMtn
     ? 'ฝนหน้าเขา • เงาฝนร้อนแห้งหลังเขา'
-    : (isRainy ? 'ฝนตกชุก / เมฆฝนก่อตัว (อ่าวไทย–ภาคใต้)' : (isHotDry ? 'ร้อนจัด • แห้งแล้ง' : 'ท้องฟ้าแจ่มใส • ลมหนาวแห้ง'));
+    : (isRainy
+      ? 'ฝนตกชุก / เมฆฝนก่อตัว (อ่าวไทย–ภาคใต้)'
+      : (mod.modifiedTempC >= 24 && mod.modifiedRhPct >= 55
+        ? 'อากาศร้อนชื้น • เมฆบางส่วน'
+        : (mod.modifiedTempC >= 24 ? 'อากาศร้อนจัด • แห้งแล้ง' : 'ท้องฟ้าแจ่มใส • ลมหนาวแห้ง')));
 
   drawCleanLabel(ctx, 'สภาพอากาศที่ประเทศไทยได้รับ', bx + bw * 0.5, by + 12, stageRect, {
     isDark, fontSize: 10.2, weight: '700', tier: 'primary'
@@ -228,7 +240,7 @@ function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
   });
 
   // --- Bottom 44%: Big Before -> After Thermometer & Humidity Tank Gauges ---
-  const gTop = sy + sh + 14;
+  const gTop = sy + sh + 22;
   const gBot = by + bh - 26;
   const gH = Math.max(48, gBot - gTop);
   const colW = (bw - 24) * 0.5;
