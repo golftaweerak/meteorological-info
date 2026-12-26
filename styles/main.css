@@ -829,4 +829,89 @@ body.mi-split-active .mi-first-tip {
   .mi-mech-bar { display: none; }
   .mi-mission-hud { bottom: 58px; max-height: 55dvh; overflow-y: auto; z-index: 24; }
   .mi-first-tip { display: none !important; }
+  .mi-quick-wrap, .mi-quick-toggle { display: none !important; }
+}
+
+/* Mobile Quick Controls ("ปรับค่า") */
+.mi-quick-wrap {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 122px;
+  width: min(calc(100% - 20px), 420px);
+  z-index: 24;
+  pointer-events: auto;
+}
+.mi-quick-wrap[hidden] { display: none !important; }
+.mi-quick-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 1rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+.mi-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.mi-quick-btn {
+  flex: 1 0 auto;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--gg-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mi-quick-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.mi-quick-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.mi-quick-slider label {
+  white-space: nowrap;
+  font-weight: 600;
+  min-width: 72px;
+}
+.mi-quick-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--accent);
+  height: 26px;
+}
+.mi-quick-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  min-width: 52px;
+  text-align: right;
+}
+.mi-quick-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+@media (min-width: 1100px) {
+  .mi-quick-wrap, .mi-quick-toggle { display: none !important; }
+}
+@media (max-width: 1099px) {
+  .mi-dock-status { max-width: 104px; overflow: hidden; text-overflow: ellipsis; }
+  .mi-stage-panel:has(.mi-quick-wrap:not([hidden])) .mi-first-tip { display: none !important; }
 }

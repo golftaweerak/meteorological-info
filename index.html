@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=4">
+  <link rel="stylesheet" href="./styles/main.css?v=10">
 </head>
 
 <body class="mi-stage-view">
@@ -401,8 +401,12 @@
       </div>
 
       <div class="mi-first-tip" id="miFirstTimeTip" hidden role="status">
-        <span>แตะบนจอเรดาร์ตรวจค่า dBZ • กดเล่นดูลำเรดาร์กวาด</span>
+        <span>แตะบนจอเรดาร์ตรวจค่า dBZ • กดเล่นดูกลุ่มฝนเคลื่อนตามลม</span>
         <button type="button" id="miTipCloseBtn" class="mi-tip-close" aria-label="ซ่อนคำแนะนำ">×</button>
+      </div>
+
+      <div class="mi-quick-wrap" id="miQuickWrap" hidden>
+        <div class="mi-quick-bar" id="miQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
       </div>
 
       <div class="mi-dock-wrap">
@@ -419,6 +423,7 @@
           <button type="button" class="mi-dock-btn" id="miSpeedBtn" title="ความเร็วแอนิเมชัน">1×</button>
           <span class="mi-dock-status" id="miDockStatus" aria-live="polite">หยุดนิ่ง</span>
           <button type="button" class="mi-dock-btn" id="miResetBtn" aria-label="รีเซ็ตค่าเริ่มต้น">รีเซ็ต</button>
+          <button type="button" class="mi-dock-btn mi-quick-toggle" id="miQuickToggleBtn" aria-expanded="false" title="เปิดหรือปิดแถบปรับค่าด่วน">ปรับค่า</button>
         </div>
       </div>
     </section>
@@ -484,7 +489,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initMeteoInfoApp } from './js/app.js?v=4';
+    import { initMeteoInfoApp } from './js/app.js?v=10';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>
