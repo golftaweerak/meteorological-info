@@ -270,7 +270,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v5/);
+  assert.match(sw, /meteorological-info-v7/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
@@ -278,6 +278,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
     'share/vendor/topojson-client.min.js',
     'share/geo/asia-thailand-50m.topo.json',
     'share/realworld/cartography-engine.js',
+    'share/realworld/diorama-core.js',
     'share/realworld/globe-engine.js',
     'share/realworld/flow-streamlines.js',
     'share/realworld/weather-diorama-engine.js'
@@ -288,12 +289,17 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   const shareDir = fs.existsSync(path.join(LAB_ROOT, 'share', 'realworld', 'weather-diorama-engine.js'))
     ? path.join(LAB_ROOT, 'share')
     : path.resolve(LAB_ROOT, '..', '..', 'share');
-  const dioSrc = fs.readFileSync(path.join(shareDir, 'realworld', 'weather-diorama-engine.js'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-  assert.equal(dioSrc.includes('ConeGeometry'), false, 'weather-diorama-engine.js must NOT use ConeGeometry');
-  assert.equal(dioSrc.includes('createTree3D'), false, 'weather-diorama-engine.js must NOT use createTree3D');
+  const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  const dioSrc = stripComments(fs.readFileSync(path.join(shareDir, 'realworld', 'weather-diorama-engine.js'), 'utf8'));
+  const coreSrc = stripComments(fs.readFileSync(path.join(shareDir, 'realworld', 'diorama-core.js'), 'utf8'));
+  assert.ok(dioSrc.includes('diorama-core.js'), 'weather-diorama-engine.js must import shared diorama-core.js');
+  for (const [name, src] of [['weather-diorama-engine.js', dioSrc], ['diorama-core.js', coreSrc]]) {
+    assert.equal(src.includes('ConeGeometry'), false, `${name} must NOT use ConeGeometry`);
+    assert.equal(src.includes('createTree3D'), false, `${name} must NOT use createTree3D`);
+  }
+  const combinedSrc = `${dioSrc}\n${coreSrc}`;
   for (const tok of ['fbm2D', 'ridgeFbm2D', 'THREE.Sprite', 'THREE.CatmullRomCurve3', 'getRainVeilTexture', 'getWaterRippleTexture']) {
-    assert.ok(dioSrc.includes(tok), `weather-diorama-engine.js must include ${tok}`);
+    assert.ok(combinedSrc.includes(tok), `weather-diorama-engine.js + diorama-core.js must include ${tok}`);
   }
   assert.ok(fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'mode1-remote-sensing.js'), 'utf8').includes('drawAsiaThailandBasemap'));
   assert.ok(fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'mode3-fronts-airmasses.js'), 'utf8').includes('renderFrontDiorama3D'));

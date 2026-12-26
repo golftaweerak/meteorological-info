@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v5';
+const CACHE_NAME = 'meteorological-info-v7';
 
 const PRECACHE_URLS = [
   './',
@@ -33,6 +33,7 @@ const PRECACHE_URLS = [
   './share/geo/world-110m.topo.json',
   './share/geo/asia-thailand-50m.topo.json',
   './share/realworld/cartography-engine.js',
+  './share/realworld/diorama-core.js',
   './share/realworld/globe-engine.js',
   './share/realworld/flow-streamlines.js',
   './share/realworld/weather-diorama-engine.js'

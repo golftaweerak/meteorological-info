@@ -642,10 +642,10 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       const dx = (e.clientX - orbitDrag.x) * 0.45;
       const dy = (e.clientY - orbitDrag.y) * 0.35;
       if (orbitDrag.kind === 'front') {
-        camera3d.frontYawDeg = Math.max(-75, Math.min(75, orbitDrag.yaw + dx));
+        camera3d.frontYawDeg = Math.max(-75, Math.min(75, orbitDrag.yaw - dx));
         camera3d.frontPitchDeg = Math.max(4, Math.min(72, orbitDrag.pitch + dy));
       } else {
-        camera3d.cycYawDeg = Math.max(-85, Math.min(85, orbitDrag.yaw + dx));
+        camera3d.cycYawDeg = Math.max(-85, Math.min(85, orbitDrag.yaw - dx));
         camera3d.cycPitchDeg = Math.max(8, Math.min(76, orbitDrag.pitch + dy));
       }
       drawFrame();
