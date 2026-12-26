@@ -893,6 +893,9 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   });
 
   window.addEventListener('resize', () => {
+    if (window.innerWidth < 1100) {
+      document.body.classList.remove('gg-sidebar-collapsed');
+    }
     enforceSplitViewportGuard();
     renderQuickControls();
     invalidateMetrics();
