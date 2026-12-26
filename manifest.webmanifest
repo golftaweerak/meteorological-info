@@ -1,0 +1,19 @@
+{
+  "name": "ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ — Meteorological Information Lab",
+  "short_name": "สารสนเทศอุตุนิยมวิทยา",
+  "description": "ห้องปฏิบัติการจำลองเรดาร์ตรวจอากาศ dBZ ภาพดาวเทียม VIS/IR/WV สัญลักษณ์สถานีตรวจอากาศ WMO แนวปะทะอากาศ และแผนที่อากาศผิวพื้น (บทที่ 10 สสวท.)",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#060b19",
+  "background_color": "#060b19",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}

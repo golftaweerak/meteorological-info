@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="th" class="dark" data-color-mode="dark" data-sim-category="meteorology">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#060b19">
+  <meta name="description" content="ห้องปฏิบัติการจำลองเรดาร์ตรวจอากาศ dBZ ภาพดาวเทียม VIS/IR/WV สัญลักษณ์สถานีตรวจอากาศ WMO มวลอากาศ แนวปะทะอากาศ และแผนที่อากาศผิวพื้น (บทที่ 10 สสวท.)">
+  <title>ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ — Meteorological Information Lab</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
+  <link rel="stylesheet" href="./styles/main.css?v=3">
+</head>
+
+<body class="mi-stage-view">
+  <a href="#panelStage" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
+  <header class="app-header gg-topbar">
+    <div class="gg-topbar-left">
+      <button type="button" id="ggSidebarToggleBtn" class="gg-menu-pill" aria-expanded="true"
+        aria-controls="controlSidebar" aria-label="ตั้งค่า" title="ตั้งค่า">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+        <span class="gg-sr-only">ตั้งค่า</span>
+      </button>
+
+      <a href="./" class="gg-brand-title gg-brand-link">
+        <svg class="gg-brand-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="4.5"></circle>
+          <path d="M12 12 18.4 5.6"></path>
+        </svg>
+        <span class="brand-title">สารสนเทศอุตุนิยมวิทยา</span>
+      </a>
+    </div>
+
+    <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="โหมดการทดลอง">
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode1" aria-selected="true" data-mode="mode1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 12l5-5"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">เรดาร์ &amp; ดาวเทียม</span>
+        <span class="gg-tab-label-mobile">เรดาร์</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode2" aria-selected="false" data-mode="mode2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="10" cy="14" r="5"></circle>
+          <path d="M13.5 10.5L20 4"></path>
+          <path d="M17 7l3 3"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">สถานีตรวจอากาศ</span>
+        <span class="gg-tab-label-mobile">สถานี</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode3" aria-selected="false" data-mode="mode3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 16h18"></path>
+          <path d="M5 16l4-6 4 6 4-6 2 6"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">แนวปะทะอากาศ</span>
+        <span class="gg-tab-label-mobile">แนวปะทะ</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode4" aria-selected="false" data-mode="mode4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"></path>
+          <path d="M9 4v14M15 6v14"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">แผนที่อากาศ</span>
+        <span class="gg-tab-label-mobile">แผนที่</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnCharts" aria-selected="false" data-mode="charts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 3v18h18"></path>
+          <path d="m7 15 4-4 4 3 5-7"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">กราฟสด</span>
+        <span class="gg-tab-label-mobile">กราฟ</span>
+      </button>
+    </nav>
+
+    <div class="gg-topbar-right header-actions">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn" hidden data-disable-night-vision="true"
+        aria-hidden="true" tabindex="-1" aria-label="โหมดไฟฉายสีแดง">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <button type="button" id="ggColorModeBtn" class="gg-icon-btn" aria-label="สลับโหมดสว่างหรือมืด" title="สลับโหมดสว่าง/มืด">
+        <svg class="gg-theme-icon-sun gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="gg-theme-icon-moon gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือการใช้งาน" title="คู่มือสรุปบทเรียน">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <path d="M12 17h.01"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <aside id="controlSidebar" class="gg-aurora-sidebar" aria-label="แผงควบคุมสารสนเทศอุตุนิยมวิทยา">
+    <div class="gg-aurora-surface">
+      <div class="gg-aurora-glow" aria-hidden="true"></div>
+      <div class="gg-sidebar-header">
+        <h2 class="gg-sidebar-title">ควบคุมการทดลอง</h2>
+        <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" aria-label="ปิดแผงควบคุม">
+          <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="gg-sidebar-body">
+        <div class="mi-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+          <button type="button" class="mi-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
+          <button type="button" class="mi-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
+          <button type="button" class="mi-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
+        </div>
+
+        <!-- Params pane (contextual per sub-view) -->
+        <div class="mi-sb-pane" data-sb-pane="params">
+          <!-- 1A: Radar dBZ & Doppler -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="1A">
+            <h3 class="mi-card-title">เรดาร์ตรวจอากาศ (dBZ)</h3>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slStormDbz">ความแรงกลุ่มพายุหลัก</label><span class="mi-val" id="slStormDbzVal">52 dBZ</span></div>
+              <input type="range" id="slStormDbz" min="18" max="66" step="1" value="52">
+            </div>
+            <label class="mi-switch-row" for="chkDoppler">
+              <span>โหมดดอปเพลอร์ (ทิศเคลื่อน)</span>
+              <input type="checkbox" id="chkDoppler">
+            </label>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slStormSpeed">ความเร็วลมกลุ่มฝน</label><span class="mi-val" id="slStormSpeedVal">12 m/s</span></div>
+              <input type="range" id="slStormSpeed" min="0" max="30" step="1" value="12" disabled>
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slStormDir">ทิศทางการเคลื่อน</label><span class="mi-val" id="slStormDirVal">45°</span></div>
+              <input type="range" id="slStormDir" min="0" max="355" step="5" value="45" disabled>
+            </div>
+          </div>
+
+          <!-- 1B: Satellite VIS / IR / WV -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="1B" hidden>
+            <h3 class="mi-card-title">ดาวเทียมอุตุนิยมวิทยา</h3>
+            <div class="mi-seg">
+              <button type="button" class="mi-seg-btn" data-sat-ch="vis">VIS</button>
+              <button type="button" class="mi-seg-btn is-active" data-sat-ch="ir">IR</button>
+              <button type="button" class="mi-seg-btn" data-sat-ch="wv">WV</button>
+            </div>
+            <label class="mi-switch-row" for="chkDaytime">
+              <span>เวลากลางวัน (มีแสงอาทิตย์)</span>
+              <input type="checkbox" id="chkDaytime" checked>
+            </label>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slUpperMoist">ความชื้นชั้นบน (WV)</label><span class="mi-val" id="slUpperMoistVal">45%</span></div>
+              <input type="range" id="slUpperMoist" min="10" max="95" step="5" value="45" disabled>
+            </div>
+          </div>
+
+          <!-- 2A: WMO Station Model -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="2A" hidden>
+            <h3 class="mi-card-title">สัญลักษณ์สถานีตรวจอากาศ</h3>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slOktas">ปริมาณเมฆ (Oktas)</label><span class="mi-val" id="slOktasVal">4/8</span></div>
+              <input type="range" id="slOktas" min="0" max="9" step="1" value="4">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slWindDir">ทิศที่ลมพัดมาจาก</label><span class="mi-val" id="slWindDirVal">45°</span></div>
+              <input type="range" id="slWindDir" min="0" max="350" step="10" value="45">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slWindKt">ความเร็วลม (kt)</label><span class="mi-val" id="slWindKtVal">15 kt</span></div>
+              <input type="range" id="slWindKt" min="0" max="95" step="5" value="15">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slPressure">ความกดอากาศ (hPa)</label><span class="mi-val" id="slPressureVal">1013.2 hPa</span></div>
+              <input type="range" id="slPressure" min="950.0" max="1049.8" step="0.2" value="1013.2">
+            </div>
+            <div class="mi-field">
+              <label for="selTendency" class="mi-field-head">แนวโน้มความกด 3 ชม.</label>
+              <select id="selTendency" class="mi-select">
+                <option value="rising">สูงขึ้น (+)</option>
+                <option value="steady" selected>คงที่ (0)</option>
+                <option value="falling">ลดลง (−)</option>
+              </select>
+            </div>
+            <div class="mi-field">
+              <label for="selWeather" class="mi-field-head">สภาพอากาศปัจจุบัน</label>
+              <select id="selWeather" class="mi-select">
+                <option value="clear" selected>ท้องฟ้าปลอดโปร่ง</option>
+                <option value="haze">ฟ้าหลัว</option>
+                <option value="fog">หมอก</option>
+                <option value="drizzle">ฝนปอย</option>
+                <option value="rain">ฝนปานกลาง</option>
+                <option value="thunderstorm">พายุฝนฟ้าคะนอง</option>
+              </select>
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slTempC">อุณหภูมิอากาศ (°C)</label><span class="mi-val" id="slTempCVal">30°C</span></div>
+              <input type="range" id="slTempC" min="5" max="44" step="1" value="30">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slDewC">จุดน้ำค้าง (°C)</label><span class="mi-val" id="slDewCVal">24°C</span></div>
+              <input type="range" id="slDewC" min="0" max="30" step="1" value="24">
+            </div>
+          </div>
+
+          <!-- 2B: Network & Isobars -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="2B" hidden>
+            <h3 class="mi-card-title">เครือข่ายสถานี &amp; ไอโซบาร์</h3>
+            <div class="mi-seg">
+              <button type="button" class="mi-seg-btn is-active" data-net-preset="winter-high">ฤดูหนาว (H)</button>
+              <button type="button" class="mi-seg-btn" data-net-preset="monsoon-low">มรสุม (L)</button>
+            </div>
+            <label class="mi-switch-row" for="chkShowIsobars">
+              <span>แสดงเส้นความกดอากาศเท่า</span>
+              <input type="checkbox" id="chkShowIsobars" checked>
+            </label>
+            <div class="mi-seg">
+              <button type="button" class="mi-seg-btn" data-iso-step="2">ทุก 2 hPa</button>
+              <button type="button" class="mi-seg-btn is-active" data-iso-step="4">ทุก 4 hPa</button>
+            </div>
+          </div>
+
+          <!-- 3A: Air Masses -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="3A" hidden>
+            <h3 class="mi-card-title">มวลอากาศ &amp; แหล่งกำเนิด</h3>
+            <div class="mi-seg">
+              <button type="button" class="mi-seg-btn" data-airmass="cA">cA</button>
+              <button type="button" class="mi-seg-btn is-active" data-airmass="cP">cP</button>
+              <button type="button" class="mi-seg-btn" data-airmass="mP">mP</button>
+              <button type="button" class="mi-seg-btn" data-airmass="mT">mT</button>
+              <button type="button" class="mi-seg-btn" data-airmass="cT">cT</button>
+            </div>
+            <div class="mi-field">
+              <label for="selTerrainPath" class="mi-field-head">เส้นทางปรับเปลี่ยนสมบัติ</label>
+              <select id="selTerrainPath" class="mi-select">
+                <option value="land" selected>ผ่านแผ่นดิน (จีน/แผ่นดินใหญ่)</option>
+                <option value="sea">ผ่านทะเล (ทะเลจีนใต้ / อันดามัน)</option>
+                <option value="mountain">ข้ามเทือกเขา (เงาฝน)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 3B: Fronts Cross-Section -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="3B" hidden>
+            <h3 class="mi-card-title">แนวปะทะอากาศ (ภาคตัดขวาง)</h3>
+            <div class="mi-field">
+              <label for="selFront" class="mi-field-head">ชนิดแนวปะทะอากาศ</label>
+              <select id="selFront" class="mi-select">
+                <option value="cold" selected>แนวปะทะอากาศเย็น</option>
+                <option value="warm">แนวปะทะอากาศอุ่น</option>
+                <option value="stationary">แนวปะทะอากาศคงที่</option>
+                <option value="occluded">แนวปะทะอากาศรวม</option>
+              </select>
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slFrontPos">ตำแหน่งแนวปะทะเทียบสถานี</label><span class="mi-val" id="slFrontPosVal">52%</span></div>
+              <input type="range" id="slFrontPos" min="8" max="92" step="1" value="52">
+            </div>
+          </div>
+
+          <!-- 4A: Synoptic Surface Weather Map -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="4A" hidden>
+            <h3 class="mi-card-title">แผนที่อากาศผิวพื้นไทย</h3>
+            <div class="mi-field">
+              <label for="selSeason" class="mi-field-head">ฤดูกาลแผนที่อากาศไทย</label>
+              <select id="selSeason" class="mi-select">
+                <option value="winter-high" selected>ฤดูหนาว (H จากจีน)</option>
+                <option value="summer-storm">พายุฤดูร้อน (มี.ค.–เม.ย.)</option>
+                <option value="monsoon-trough">ฤดูฝน (ร่องมรสุม ITCZ)</option>
+                <option value="late-rain-south">ปลายฝน–ต้นหนาว (ฝนภาคใต้)</option>
+              </select>
+            </div>
+            <label class="mi-switch-row" for="chkShowIsobars4">
+              <span>แสดงเส้นความกดอากาศเท่า</span>
+              <input type="checkbox" id="chkShowIsobars4" checked>
+            </label>
+            <div class="mi-seg">
+              <button type="button" class="mi-seg-btn" data-iso-step="2">ทุก 2 hPa</button>
+              <button type="button" class="mi-seg-btn is-active" data-iso-step="4">ทุก 4 hPa</button>
+            </div>
+          </div>
+
+          <!-- 4B: Tropical Cyclone Lab -->
+          <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="4B" hidden>
+            <h3 class="mi-card-title">พายุหมุนเขตร้อน (TMD)</h3>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slCycloneKt">ลมตั้งต้นในทะเล (kt)</label><span class="mi-val" id="slCycloneKtVal">60 kt</span></div>
+              <input type="range" id="slCycloneKt" min="20" max="110" step="1" value="60">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slCycloneSst">อุณหภูมิน้ำทะเล (SST)</label><span class="mi-val" id="slCycloneSstVal">29.0°C</span></div>
+              <input type="range" id="slCycloneSst" min="22.0" max="32.0" step="0.5" value="29.0">
+            </div>
+            <div class="mi-field">
+              <div class="mi-field-head"><label for="slLandfall">ระยะเคลื่อนขึ้นฝั่ง</label><span class="mi-val" id="slLandfallVal">0%</span></div>
+              <input type="range" id="slLandfall" min="0" max="100" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <!-- Discover pane (Missions + Presets) -->
+        <div class="mi-sb-pane" data-sb-pane="discover" hidden>
+          <div class="gg-rpg-card mi-card">
+            <h3 class="mi-card-title">ภารกิจทดลอง (บทที่ 10)</h3>
+            <div id="miMissionProgress" style="font-size:0.78rem;color:var(--accent);margin-bottom:8px;">ผ่านแล้ว 0/8 ภารกิจ</div>
+            <div id="miMissionList"></div>
+          </div>
+          <div class="gg-rpg-card mi-card">
+            <h3 class="mi-card-title">กรณีศึกษาด่วน</h3>
+            <div id="miPresetList"></div>
+          </div>
+        </div>
+
+        <!-- Layers pane -->
+        <div class="mi-sb-pane" data-sb-pane="layers" hidden>
+          <div class="gg-rpg-card mi-card">
+            <h3 class="mi-card-title">ตั้งค่าการแสดงผล</h3>
+            <label class="mi-switch-row" for="sbChkSec">
+              <span>แสดงป้ายกำกับรอง</span>
+              <input type="checkbox" id="sbChkSec" data-layer-sync="showSecondaryLabels">
+            </label>
+            <label class="mi-switch-row" for="sbChkRings" data-layer-subview="1A">
+              <span>วงแหวนระยะเรดาร์ (80–240 km)</span>
+              <input type="checkbox" id="sbChkRings" data-layer-sync="showRangeRings" checked>
+            </label>
+          </div>
+        </div>
+
+        <div id="ggLabSwitcherSlot" class="gg-lab-switcher-slot"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="gg-workspace-main">
+    <section id="panelStage" class="mi-tab-panel mi-stage-panel" role="tabpanel">
+      <h1 class="gg-sr-only">ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ</h1>
+      <div class="mi-canvas-wrap" id="miCanvasWrap">
+        <canvas id="miCanvas" role="img" tabindex="0" aria-label="แผนภาพจำลองข้อมูลสารสนเทศทางอุตุนิยมวิทยา"></canvas>
+      </div>
+
+      <div class="mi-stage-top">
+        <div class="mi-toolbar-pill" id="miSubViewBar" role="toolbar" aria-label="มุมมองย่อย"></div>
+        <div class="mi-toolbar-pill">
+          <button type="button" class="mi-chip-btn" id="miDisplayBtn" aria-expanded="false" aria-controls="miDisplayPopover">
+            <span>แสดงผล</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:3px;" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <span class="mi-sep mi-split-btn" aria-hidden="true"></span>
+          <button type="button" class="mi-chip-btn mi-split-btn" id="miSplitBtn" aria-pressed="false" title="เปิดภาพจำลองคู่กราฟวิเคราะห์สด 50:50">
+            <span>จอคู่ 50:50</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mi-mech-bar" id="miMechanismBar">
+        <div class="mi-mech-head">
+          <strong id="miMechTitle">เรดาร์ตรวจอากาศ</strong>
+          <button type="button" class="mi-mini-btn" id="miMechToggleBtn" aria-expanded="true">ย่อ</button>
+        </div>
+        <div class="mi-mech-body" id="miMechBody" aria-live="polite">กำลังคำนวณ...</div>
+      </div>
+
+      <div class="mi-mission-hud" id="miMissionHud" hidden role="region" aria-label="เช็กลิสต์ภารกิจสด">
+        <div class="mi-mech-head">
+          <div>
+            <strong id="miMissionHudTitle">ภารกิจ</strong>
+            <span id="miMissionHudBadge" class="mi-mission-badge" aria-live="polite">0/3</span>
+          </div>
+          <button type="button" class="mi-mini-btn" id="miMissionHudCloseBtn" aria-label="ปิดภารกิจ">ปิด</button>
+        </div>
+        <p id="miMissionHudGoal" class="mi-mission-goal"></p>
+        <ul id="miMissionHudChecks" class="mi-mission-checks"></ul>
+        <p id="miMissionHudHint" class="mi-mission-hint" hidden></p>
+        <div class="mi-mission-actions">
+          <button type="button" class="mi-mini-btn" id="miMissionHintBtn">คำใบ้</button>
+          <button type="button" class="mi-mini-btn is-accent" id="miMissionSolveBtn">ตั้งค่าเฉลย</button>
+        </div>
+      </div>
+
+      <div class="mi-first-tip" id="miFirstTimeTip" hidden role="status">
+        <span>แตะบนจอเรดาร์ตรวจค่า dBZ • กดเล่นดูลำเรดาร์กวาด</span>
+        <button type="button" id="miTipCloseBtn" class="mi-tip-close" aria-label="ซ่อนคำแนะนำ">×</button>
+      </div>
+
+      <div class="mi-dock-wrap">
+        <div class="mi-dock" id="miControlDock">
+          <button type="button" class="mi-dock-btn is-primary" id="miPlayBtn" aria-pressed="false" aria-label="เล่นหรือหยุดแอนิเมชัน">
+            <svg class="mi-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg class="mi-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+          </button>
+          <button type="button" class="mi-dock-btn" id="miSpeedBtn" title="ความเร็วแอนิเมชัน">1×</button>
+          <span class="mi-dock-status" id="miDockStatus" aria-live="polite">หยุดนิ่ง</span>
+          <button type="button" class="mi-dock-btn" id="miResetBtn" aria-label="รีเซ็ตค่าเริ่มต้น">รีเซ็ต</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelCharts" class="mi-tab-panel mi-charts-panel" role="tabpanel" hidden>
+      <div class="mi-charts-header">
+        <h2>กราฟวิเคราะห์ข้อมูลสด</h2>
+        <p>อัปเดตทันทีตามตัวแปรทั้ง 4 โหมด (พาเลตต์รองรับตาบอดสี + เส้นประอ้างอิง)</p>
+      </div>
+      <div class="mi-chart-grid">
+        <article class="mi-chart-card">
+          <h2>ความสัมพันธ์ dBZ กับอัตราฝน (mm/hr)</h2>
+          <p>สมการ Z = 200 R<sup>1.6</sup> • เส้นประ = เกณฑ์ฝนหนัก (45 dBZ)</p>
+          <canvas id="miChartRadar" class="mi-chart-canvas" role="img" aria-label="กราฟอัตราฝนเทียบ dBZ"></canvas>
+        </article>
+        <article class="mi-chart-card">
+          <h2>ความสว่างภาพดาวเทียม (%)</h2>
+          <p>เปรียบเทียบวัตถุ 4 ชนิดตามช่วงคลื่นที่เลือก (ฐานเริ่มที่ 0%)</p>
+          <canvas id="miChartSat" class="mi-chart-canvas" role="img" aria-label="กราฟความสว่างภาพดาวเทียม"></canvas>
+        </article>
+        <article class="mi-chart-card">
+          <h2>ความกดอากาศขณะแนวปะทะผ่าน (hPa)</h2>
+          <p>ช่วงเวลาก่อน–หลัง 12 ชั่วโมง (เส้นประ = เวลาผ่านสถานี)</p>
+          <canvas id="miChartFront" class="mi-chart-canvas" role="img" aria-label="กราฟความกดอากาศแนวปะทะ"></canvas>
+        </article>
+        <article class="mi-chart-card">
+          <h2>ความกดศูนย์กลาง (hPa) vs ความเร็วลมพายุหมุน (kt)</h2>
+          <p>เกณฑ์กรมอุตุนิยมวิทยา: TS (34 kt) และ TY (64 kt)</p>
+          <canvas id="miChartCyclone" class="mi-chart-canvas" role="img" aria-label="กราฟความกดอากาศและลมพายุหมุนเขตร้อน"></canvas>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="miDisplayPopover" class="mi-popover" hidden role="dialog" aria-label="ตั้งค่าการแสดงผล">
+    <div class="mi-popover-head">
+      <h3>แสดงผลบนแผนภาพ</h3>
+      <button type="button" class="mi-icon-close" id="miDisplayCloseBtn" aria-label="ปิด">×</button>
+    </div>
+    <label class="mi-switch-row" for="popChkSec">
+      <span>แสดงป้ายกำกับรอง</span>
+      <input type="checkbox" id="popChkSec" data-layer-sync="showSecondaryLabels">
+    </label>
+    <label class="mi-switch-row" for="popChkRings" data-layer-subview="1A">
+      <span>วงแหวนระยะเรดาร์ (80–240 km)</span>
+      <input type="checkbox" id="popChkRings" data-layer-sync="showRangeRings" checked>
+    </label>
+  </div>
+
+  <dialog id="guideDialog" class="mi-guide-dialog" aria-labelledby="guideDialogTitle">
+    <div class="mi-guide-head">
+      <h2 id="guideDialogTitle">คู่มือข้อมูลสารสนเทศทางอุตุนิยมวิทยา (ว30162 บทที่ 10)</h2>
+      <form method="dialog"><button type="submit" class="mi-icon-close" aria-label="ปิดคู่มือ">×</button></form>
+    </div>
+    <ul style="font-size:0.84rem;line-height:1.65;">
+      <li><strong>เรดาร์ (dBZ):</strong> ค่าการสะท้อนสูงหมายถึงฝนหนัก/ลูกเห็บ โหมดดอปเพลอร์บอกทิศการเคลื่อนเข้าหรือออกจากสถานีเรดาร์</li>
+      <li><strong>ดาวเทียม (VIS / IR / WV):</strong> VIS ใช้ไม่ได้ตอนกลางคืน, IR วัดอุณหภูมิยอดเมฆได้ตลอด 24 ชม., WV ตรวจความชื้นชั้นบน</li>
+      <li><strong>รหัสความกด 3 หลัก (PPP):</strong> เลขนำหน้า 0–4 เติม 10 ข้างหน้า / เลขนำหน้า 5–9 เติม 9 ข้างหน้า พร้อมทศนิยม 1 ตำแหน่ง</li>
+      <li><strong>พายุหมุนเขตร้อน (กรมอุตุฯ):</strong> ดีเปรสชัน (D &lt; 34 kt), โซนร้อน (TS 34–63 kt), ไต้ฝุ่น (TY ≥ 64 kt)</li>
+    </ul>
+    <form method="dialog" style="text-align:right;"><button type="submit" class="mi-chip-btn is-active" autofocus>เข้าใจแล้ว</button></form>
+  </dialog>
+
+  <script type="module">
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import { initMeteoInfoApp } from './js/app.js?v=3';
+    initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
+  </script>
+</body>
+
+</html>
