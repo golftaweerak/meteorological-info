@@ -267,8 +267,15 @@ function render4BCycloneLab(ctx, stageRect, state, timeSec, opts) {
     ctx.beginPath(); ctx.moveTo(mx, barY - 5); ctx.lineTo(mx, barY + 19); ctx.stroke();
 
     const a = dio.anchors;
+    const statusBanner = cy.onLand
+      ? 'ขึ้นฝั่งชนเทือกเขาอันนัม • ตัดพลังงานทะเล + แรงเสียดทาน → พายุอ่อนกำลัง!'
+      : (!cy.sstSufficient
+        ? 'SST < 26.5°C • พลังงานความร้อนแฝงไม่พอ → ตาพายุฝ่อสลาย!'
+        : 'ทะเลอุ่น ≥ 26.5°C • สูบความร้อนแฝงเลี้ยงกำแพงตาพายุต่อเนื่อง');
+    const bannerCol = cy.onLand ? (isDark ? '#fde68a' : '#b45309') : (!cy.sstSufficient ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#fdba74' : '#c2410c'));
     const queue = [
       { text: `${cy.code}: ${cy.nameTh} • ${cy.maxWindKt} kt (${cy.kmh} km/h) • ~${cy.centralPressureHpa} hPa (ลากหมุน 3 มิติได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.2, tier: 'primary' } },
+      { text: statusBanner, sx: x + w * 0.5, sy: y + 27, priority: 1, opts: { color: bannerCol, fontSize: narrow ? 8.6 : 9.8, weight: '700', tier: 'primary' } },
       { text: 'D (<34 kt)', sx: barX + wD * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
       { text: 'TS (34–63 kt)', sx: barX + wD + wTS * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
       { text: 'TY (≥64 kt)', sx: barX + wD + wTS + wTY * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } }

@@ -88,21 +88,226 @@ function drawGroundedStationHut(ctx, cx, groundY, scale = 1, isDark = true) {
   ctx.restore();
 }
 
+function drawThailandImpactPanel(ctx, box, mod, anim, isDark, stageRect) {
+  const { x: bx, y: by, w: bw, h: bh } = box;
+  const isSea = mod.terrain.id === 'sea';
+  const isMtn = mod.terrain.id === 'mountain';
+  const isRainy = mod.modifiedRhPct >= 70;
+  const isHotDry = mod.modifiedTempC >= 32 && mod.modifiedRhPct < 55;
+
+  // Frame
+  ctx.save();
+  ctx.fillStyle = isDark ? 'rgba(9, 17, 30, 0.72)' : 'rgba(248, 250, 252, 0.90)';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(bx, by, bw, bh);
+
+  // --- Top 52%: Scenic Thailand Weather Impact Viewport ---
+  const scH = Math.max(70, bh * 0.50);
+  const scPad = 8;
+  const sx = bx + scPad;
+  const sy = by + 24;
+  const sw = bw - scPad * 2;
+  const sh = scH - 12;
+  const groundY = sy + sh * 0.80;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, sy, sw, sh);
+  ctx.clip();
+
+  const sky = ctx.createLinearGradient(0, sy, 0, groundY);
+  if (isRainy) {
+    sky.addColorStop(0, isDark ? '#0f172a' : '#475569');
+    sky.addColorStop(1, isDark ? '#1e3a5f' : '#94a3b8');
+  } else if (isHotDry) {
+    sky.addColorStop(0, isDark ? '#451a03' : '#fde68a');
+    sky.addColorStop(1, isDark ? '#9a3412' : '#fef3c7');
+  } else if (isMtn) {
+    sky.addColorStop(0, isDark ? '#0f172a' : '#7dd3fc');
+    sky.addColorStop(1, isDark ? '#334155' : '#fef3c7');
+  } else {
+    sky.addColorStop(0, isDark ? '#0c4a6e' : '#0284c7');
+    sky.addColorStop(1, isDark ? '#0284c7' : '#bae6fd');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(sx, sy, sw, groundY - sy);
+
+  // Sun when dry/clear/mountain leeward
+  if (!isRainy || isMtn) {
+    const sunX = isMtn ? sx + sw * 0.80 : sx + sw * 0.24;
+    const sunY = sy + sh * 0.28;
+    const sg = ctx.createRadialGradient(sunX, sunY, 3, sunX, sunY, 32);
+    sg.addColorStop(0, isHotDry ? 'rgba(254, 240, 138, 0.96)' : 'rgba(255, 251, 235, 0.92)');
+    sg.addColorStop(0.4, isHotDry ? 'rgba(251, 146, 60, 0.45)' : 'rgba(253, 224, 71, 0.34)');
+    sg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 32, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(sunX, sunY, 9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Terrain / Gulf strip
+  if (isSea || (isRainy && mod.airMass.id === 'cP')) {
+    const wg = ctx.createLinearGradient(0, groundY, 0, sy + sh);
+    wg.addColorStop(0, '#0284c7');
+    wg.addColorStop(1, '#082f49');
+    ctx.fillStyle = wg;
+    ctx.fillRect(sx, groundY, sw, sy + sh - groundY);
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i += 1) {
+      const wx = sx + (i / 18) * sw;
+      const wy = groundY + Math.sin(i * 0.9 + anim * 8) * 2.2;
+      if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = isHotDry ? '#92400e' : (isDark ? '#065f46' : '#059669');
+    ctx.fillRect(sx, groundY, sw, sy + sh - groundY);
+  }
+
+  if (isMtn) {
+    // Windward rain mountain + dry leeward rain shadow
+    ctx.fillStyle = isDark ? '#475569' : '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(sx + sw * 0.12, groundY);
+    ctx.bezierCurveTo(sx + sw * 0.34, groundY - sh * 0.56, sx + sw * 0.58, groundY - sh * 0.58, sx + sw * 0.86, groundY);
+    ctx.closePath();
+    ctx.fill();
+    drawLowBezierCloud(ctx, sx + sw * 0.28, sy + sh * 0.36, sw * 0.44, 24, isDark);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const rx = sx + sw * 0.14 + (i / 7) * sw * 0.24;
+      const ry = sy + sh * 0.36 + ((rainSeed[i * 2 + 1] + anim) % 1) * (groundY - sy - sh * 0.36);
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10);
+    }
+    ctx.stroke();
+    drawVectorArrow(ctx, sx + sw * 0.56, sy + sh * 0.36, sx + sw * 0.82, groundY - 12, '#fb923c', 2.2, 7);
+  } else if (isRainy) {
+    drawAnvilCbCloud(ctx, sx + sw * 0.50, sy + sh * 0.42, sw * 0.74, Math.max(32, sh * 0.38), isDark);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.76)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 18; i += 1) {
+      const rx = sx + 10 + rainSeed[i * 2] * (sw - 20);
+      const ry = sy + sh * 0.40 + ((rainSeed[i * 2 + 1] + anim * 1.4) % 1) * (groundY - sy - sh * 0.40);
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9);
+    }
+    ctx.stroke();
+  } else {
+    // Crisp clear sky with brisk dry winter breeze streaks
+    ctx.strokeStyle = isHotDry ? 'rgba(251, 146, 60, 0.55)' : 'rgba(186, 230, 253, 0.72)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i += 1) {
+      const wy = sy + sh * (0.34 + i * 0.12);
+      const wx = sx + 12 + ((anim * sw + i * 38) % Math.max(40, sw - 36));
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 24, wy); ctx.stroke();
+    }
+    drawGroundedStationHut(ctx, sx + sw * 0.62, groundY, Math.min(1.0, sw / 240), isDark);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(sx, sy, sw, sh);
+
+  const weatherBadge = isMtn
+    ? 'ฝนหน้าเขา • เงาฝนร้อนแห้งหลังเขา'
+    : (isRainy ? 'ฝนตกชุก / เมฆฝนก่อตัว (อ่าวไทย–ภาคใต้)' : (isHotDry ? 'ร้อนจัด • แห้งแล้ง' : 'ท้องฟ้าแจ่มใส • ลมหนาวแห้ง'));
+
+  drawCleanLabel(ctx, 'สภาพอากาศที่ประเทศไทยได้รับ', bx + bw * 0.5, by + 12, stageRect, {
+    isDark, fontSize: 10.2, weight: '700', tier: 'primary'
+  });
+  drawCleanLabel(ctx, weatherBadge, sx + sw * 0.5, sy + sh - 10, stageRect, {
+    isDark: true, color: '#f8fafc', fontSize: 9.2, weight: '700', tier: 'primary'
+  });
+
+  // --- Bottom 44%: Big Before -> After Thermometer & Humidity Tank Gauges ---
+  const gTop = sy + sh + 14;
+  const gBot = by + bh - 26;
+  const gH = Math.max(48, gBot - gTop);
+  const colW = (bw - 24) * 0.5;
+
+  const drawBarGauge = (gx, label, v0, v1, minV, maxV, unit, col0, col1, deltaStr) => {
+    const barW = Math.min(28, colW * 0.28);
+    const x0 = gx + colW * 0.24 - barW * 0.5;
+    const x1 = gx + colW * 0.72 - barW * 0.5;
+    const h0 = Math.max(0.08, Math.min(1, (v0 - minV) / (maxV - minV))) * (gH - 22);
+    const h1 = Math.max(0.08, Math.min(1, (v1 - minV) / (maxV - minV))) * (gH - 22);
+    const barBase = gTop + gH - 6;
+
+    // Tracks
+    ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.78)' : 'rgba(203, 213, 225, 0.72)';
+    ctx.fillRect(x0, gTop + 16, barW, gH - 22);
+    ctx.fillRect(x1, gTop + 16, barW, gH - 22);
+
+    // Fills
+    ctx.fillStyle = col0;
+    ctx.fillRect(x0, barBase - h0, barW, h0);
+    ctx.fillStyle = col1;
+    ctx.fillRect(x1, barBase - h1, barW, h1);
+
+    // Transition arrow
+    drawVectorArrow(ctx, x0 + barW + 4, gTop + gH * 0.55, x1 - 4, gTop + gH * 0.55, isDark ? '#e2e8f0' : '#334155', 1.8, 6);
+
+    drawCleanLabel(ctx, `${label} (${deltaStr})`, gx + colW * 0.5, gTop + 6, stageRect, {
+      isDark, fontSize: 9.2, weight: '700', tier: 'primary'
+    });
+    drawCleanLabel(ctx, `${v0}${unit}`, x0 + barW * 0.5, barBase - h0 - 9, stageRect, {
+      isDark, fontSize: 8.6, weight: '700', tier: 'primary'
+    });
+    drawCleanLabel(ctx, `${v1}${unit}`, x1 + barW * 0.5, barBase - h1 - 9, stageRect, {
+      isDark, fontSize: 8.8, weight: '700', color: col1, tier: 'primary'
+    });
+    drawCleanLabel(ctx, 'ต้นทาง', x0 + barW * 0.5, barBase + 8, stageRect, {
+      isDark, fontSize: 8.0, tier: 'secondary'
+    });
+    drawCleanLabel(ctx, 'ถึงไทย', x1 + barW * 0.5, barBase + 8, stageRect, {
+      isDark, fontSize: 8.0, tier: 'secondary'
+    });
+  };
+
+  const signT = mod.tempChangeC >= 0 ? '+' : '';
+  const signRh = mod.rhChangePct >= 0 ? '+' : '';
+  const tCol0 = mod.initialTempC <= 10 ? '#38bdf8' : (mod.initialTempC >= 28 ? '#f97316' : '#34d399');
+  const tCol1 = mod.modifiedTempC <= 15 ? '#38bdf8' : (mod.modifiedTempC >= 28 ? '#f97316' : '#fbbf24');
+  const rhCol1 = mod.modifiedRhPct >= 70 ? '#0ea5e9' : (mod.modifiedRhPct >= 50 ? '#38bdf8' : '#94a3b8');
+
+  drawBarGauge(bx + 8, 'อุณหภูมิ', mod.initialTempC, mod.modifiedTempC, -32, 44, '°C', tCol0, tCol1, `${signT}${mod.tempChangeC}°C`);
+  drawBarGauge(bx + 16 + colW, 'ความชื้น', mod.initialRhPct, mod.modifiedRhPct, 0, 100, '%', '#60a5fa', rhCol1, `${signRh}${mod.rhChangePct}%`);
+
+  const ahaLine = isSea
+    ? 'ผ่านทะเลอุ่น: ไอน้ำระเหยอัดเข้าก้อนอากาศ → ก่อเมฆฝน'
+    : (isMtn ? 'ข้ามเทือกเขา: ฝนตกหน้าเขา • หลังเขาร้อนแห้ง (เงาฝน)' : 'ผ่านแผ่นดินแห้ง: อุ่นขึ้นเล็กน้อยแต่ไม่มีไอน้ำเติม → ฟ้าใส');
+  drawCleanLabel(ctx, ahaLine, bx + bw * 0.5, by + bh - 8, stageRect, {
+    isDark, color: isSea ? (isDark ? '#7dd3fc' : '#0369a1') : (isDark ? '#fde68a' : '#b45309'), fontSize: 8.8, weight: '600', tier: 'primary'
+  });
+
+  ctx.restore();
+}
+
 function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   const isDark = opts.isDark !== false;
   const pal = getCleanLabelColors(isDark);
   const { x, y, w, h } = stageRect;
-  const narrow = w < 640;
+  const narrow = w < 680;
   const mod = computeAirMassModification(state.selectedAirMass || 'cP', state.airMassTerrain || 'land');
   const selectedId = mod.airMass.id;
-  const anim = state.playing ? (timeSec % 4) / 4 : 0.65;
+  const anim = state.playing ? (timeSec % 3.6) / 3.6 : 0.72;
+  const showImpact = !narrow && w >= 680;
 
   const mapPadTop = 26;
-  const mapPadBot = narrow ? 52 : 44;
+  const mapPadBot = showImpact ? 22 : 44;
   const availH = Math.max(120, h - mapPadTop - mapPadBot);
-  const mapW = Math.min(w - 28, availH * 1.48);
+  const mapAreaW = showImpact ? (w * 0.57 - 14) : (w - 24);
+  const mapW = Math.min(mapAreaW, availH * 1.48);
   const mapH = Math.min(availH, mapW / 1.48);
-  const mapX = x + (w - mapW) * 0.5;
+  const mapX = showImpact ? (x + 12 + (mapAreaW - mapW) * 0.5) : (x + (w - mapW) * 0.5);
   const mapY = y + mapPadTop;
   const mapRect = { x: mapX, y: mapY, w: mapW, h: mapH };
 
@@ -119,36 +324,8 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
     ocean.addColorStop(1, isDark ? 'rgba(6, 40, 56, 0.88)' : 'rgba(125, 211, 252, 0.52)');
     ctx.fillStyle = ocean;
     ctx.fillRect(mapX, mapY, mapW, mapH);
-
-    ctx.save();
-    ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 58, 138, 0.10)';
-    ctx.lineWidth = 1;
-    for (let i = 1; i < 6; i += 1) {
-      const gx = mapX + (i / 6) * mapW;
-      ctx.beginPath(); ctx.moveTo(gx, mapY); ctx.lineTo(gx, mapY + mapH); ctx.stroke();
-    }
-    for (let j = 1; j < 4; j += 1) {
-      const gy = mapY + (j / 4) * mapH;
-      ctx.beginPath(); ctx.moveTo(mapX, gy); ctx.lineTo(mapX + mapW, gy); ctx.stroke();
-    }
-    ctx.restore();
-
-    drawPolyList(
-      ctx,
-      EURASIA_SE_ASIA_POLYS,
-      mapX, mapY, mapW, mapH,
-      isDark ? 'rgba(30, 41, 59, 0.86)' : 'rgba(226, 232, 240, 0.92)',
-      isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)',
-      1.1
-    );
-    drawPolyList(
-      ctx,
-      [EURASIA_THAILAND_POLY],
-      mapX, mapY, mapW, mapH,
-      isDark ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.32)',
-      isDark ? '#34d399' : '#059669',
-      1.5
-    );
+    drawPolyList(ctx, EURASIA_SE_ASIA_POLYS, mapX, mapY, mapW, mapH, isDark ? 'rgba(30, 41, 59, 0.86)' : 'rgba(226, 232, 240, 0.92)', isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)', 1.1);
+    drawPolyList(ctx, [EURASIA_THAILAND_POLY], mapX, mapY, mapW, mapH, isDark ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.32)', isDark ? '#34d399' : '#059669', 1.5);
   }
 
   // Subtle regional streamlines converging along active air mass heading
@@ -185,7 +362,7 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   // Draw all 5 air mass source regions + save hit targets
   lastAirMassRegions = [];
   const queue = [
-    { text: 'แหล่งกำเนิดมวลอากาศ 5 ชนิด & เส้นทางสู่ไทย (แตะเลือกบนแผนที่ได้)', sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.5 : 11.5, tier: 'primary' } }
+    { text: 'การกลายร่างมวลอากาศสู่ประเทศไทย (สลับเส้นทางบก/ทะเล/ภูเขาเพื่อเทียบสด)', sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.4, tier: 'primary' } }
   ];
 
   for (const am of AIR_MASSES) {
@@ -193,8 +370,8 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
     const gp = (bm.ready && geo) ? bm.geoProj.project(geo.c[0], geo.c[1]) : null;
     const cx = (gp && gp.valid) ? gp.x : mapX + am.mapX * mapW;
     const cy = (gp && gp.valid) ? gp.y : mapY + am.mapY * mapH;
-    const rx = am.rx * mapW * 0.70;
-    const ry = am.ry * mapH * 0.80;
+    const rx = am.rx * mapW * 0.68;
+    const ry = am.ry * mapH * 0.78;
     const isSel = am.id === selectedId;
     lastAirMassRegions.push({ id: am.id, cx, cy, rx: Math.max(24, rx), ry: Math.max(20, ry) });
 
@@ -202,11 +379,11 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
     ctx.beginPath();
     ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     ctx.fillStyle = am.color;
-    ctx.globalAlpha = isSel ? 0.38 : (am.thaiRelevance === 'high' ? 0.20 : 0.12);
+    ctx.globalAlpha = isSel ? 0.38 : (am.thaiRelevance === 'high' ? 0.20 : 0.10);
     ctx.fill();
-    ctx.globalAlpha = isSel ? 0.95 : 0.55;
+    ctx.globalAlpha = isSel ? 0.96 : 0.48;
     ctx.strokeStyle = am.color;
-    ctx.lineWidth = isSel ? 2.6 : 1.4;
+    ctx.lineWidth = isSel ? 2.6 : 1.3;
     if (!isSel && am.thaiRelevance !== 'high') ctx.setLineDash([4, 3]);
     ctx.stroke();
     ctx.restore();
@@ -216,11 +393,11 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
       sx: cx,
       sy: cy,
       priority: isSel ? 1 : 2,
-      opts: { fontSize: isSel ? (narrow ? 11 : 12.5) : (narrow ? 9.5 : 11), weight: '700', color: isSel ? (isDark ? '#f8fafc' : '#0f172a') : undefined, tier: isSel ? 'primary' : 'secondary' }
+      opts: { fontSize: isSel ? (narrow ? 10.5 : 12.2) : (narrow ? 9.2 : 10.5), weight: '700', color: isSel ? (isDark ? '#f8fafc' : '#0f172a') : undefined, tier: isSel ? 'primary' : 'secondary' }
     });
   }
 
-  // Draw active trajectory toward Thailand
+  // Draw active morphing air-mass trajectory toward Thailand
   const amGeo = AIR_MASS_GEO[mod.airMass.id];
   const wps = (bm.ready && amGeo)
     ? amGeo.wp.map(([lon, lat]) => {
@@ -245,10 +422,17 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   }
 
   if (wps.length >= 2) {
+    const pStart = wps[0];
+    const pEnd = wps[wps.length - 1];
+    const endCol = mod.terrain.id === 'sea' ? '#38bdf8' : (mod.modifiedTempC >= 28 ? '#f97316' : '#34d399');
+    const pathGrad = ctx.createLinearGradient(pStart[0], pStart[1], pEnd[0], pEnd[1]);
+    pathGrad.addColorStop(0, mod.airMass.color);
+    pathGrad.addColorStop(1, endCol);
+
     ctx.save();
-    ctx.strokeStyle = mod.airMass.color;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = pathGrad;
+    ctx.lineWidth = 4.2;
+    ctx.setLineDash([8, 4]);
     ctx.beginPath();
     ctx.moveTo(wps[0][0], wps[0][1]);
     for (let i = 1; i < wps.length - 1; i += 1) {
@@ -256,24 +440,42 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
       const my = (wps[i][1] + wps[i + 1][1]) * 0.5;
       ctx.quadraticCurveTo(wps[i][0], wps[i][1], mx, my);
     }
-    ctx.lineTo(wps[wps.length - 1][0], wps[wps.length - 1][1]);
+    ctx.lineTo(pEnd[0], pEnd[1]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Moving parcel dot + arrowhead
+    // Morphing Volumetric Air-Mass Parcel gliding along track
     const segIdx = Math.min(wps.length - 2, Math.floor(anim * (wps.length - 1)));
     const localT = (anim * (wps.length - 1)) - segIdx;
-    const p1 = wps[segIdx];
-    const p2 = wps[segIdx + 1];
-    const px = p1[0] + (p2[0] - p1[0]) * localT;
-    const py = p1[1] + (p2[1] - p1[1]) * localT;
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+    const px = wps[segIdx][0] + (wps[segIdx + 1][0] - wps[segIdx][0]) * localT;
+    const py = wps[segIdx][1] + (wps[segIdx + 1][1] - wps[segIdx][1]) * localT;
+
+    const parcelR = 16 + (mod.terrain.id === 'sea' ? anim * 8 : 0);
+    const pg = ctx.createRadialGradient(px, py, 2, px, py, parcelR);
+    pg.addColorStop(0, mod.terrain.id === 'sea' ? 'rgba(186, 230, 253, 0.90)' : 'rgba(254, 240, 138, 0.85)');
+    pg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(px, py, parcelR, 0, Math.PI * 2); ctx.fill();
+
+    if (mod.terrain.id === 'sea' && anim > 0.25) {
+      // Rising ocean evaporation steam wisps + blooming rain clouds on parcel!
+      for (let i = -1; i <= 1; i += 1) {
+        drawVectorArrow(ctx, px + i * 9, py + 16, px + i * 6, py + 2, 'rgba(186, 230, 253, 0.85)', 1.5, 5);
+      }
+      drawLowBezierCloud(ctx, px, py - 8, 30 + anim * 10, 18, isDark);
+      if (anim > 0.55) {
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.82)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(px - 6, py - 2); ctx.lineTo(px - 8, py + 8);
+        ctx.moveTo(px + 2, py - 2); ctx.lineTo(px, py + 8);
+        ctx.stroke();
+      }
+    }
 
     const last = wps[wps.length - 1];
     const prev = wps[wps.length - 2];
-    drawVectorArrow(ctx, prev[0], prev[1], last[0], last[1], mod.airMass.color, 3, 10);
+    drawVectorArrow(ctx, prev[0], prev[1], last[0], last[1], endCol, 3.2, 11);
     ctx.restore();
   }
 
@@ -283,23 +485,28 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
     isDark, color: isDark ? '#6ee7b7' : '#065f46', fontSize: narrow ? 9.5 : 10.5, weight: '700', tier: 'primary'
   });
 
-  // Bottom readout (zero pill-badge, frameless halo text)
-  const signT = mod.tempChangeC >= 0 ? '+' : '';
-  const signRh = mod.rhChangePct >= 0 ? '+' : '';
-  queue.push({
-    text: `${mod.airMass.code}: ${mod.initialTempC}°C → ${mod.modifiedTempC}°C (${signT}${mod.tempChangeC}°C) • ความชื้น ${mod.initialRhPct}% → ${mod.modifiedRhPct}% (${signRh}${mod.rhChangePct}%)`,
-    sx: x + w * 0.5,
-    sy: mapY + mapH + 16,
-    priority: 1,
-    opts: { fontSize: narrow ? 9.5 : 11, tier: 'primary' }
-  });
-  queue.push({
-    text: `${mod.terrain.labelTh} • โอกาสฝน: ${mod.rainRiskTh}`,
-    sx: x + w * 0.5,
-    sy: mapY + mapH + (narrow ? 32 : 33),
-    priority: 1,
-    opts: { fontSize: narrow ? 9 : 10.5, tier: 'secondary' }
-  });
+  if (showImpact) {
+    const rightX = mapX + mapW + 14;
+    const rightW = Math.max(180, x + w - rightX - 12);
+    drawThailandImpactPanel(ctx, { x: rightX, y: mapY, w: rightW, h: mapH }, mod, anim, isDark, stageRect);
+  } else {
+    const signT = mod.tempChangeC >= 0 ? '+' : '';
+    const signRh = mod.rhChangePct >= 0 ? '+' : '';
+    queue.push({
+      text: `${mod.airMass.code}: ${mod.initialTempC}°C → ${mod.modifiedTempC}°C (${signT}${mod.tempChangeC}°C) • RH ${mod.initialRhPct}% → ${mod.modifiedRhPct}% (${signRh}${mod.rhChangePct}%)`,
+      sx: x + w * 0.5,
+      sy: mapY + mapH + 15,
+      priority: 1,
+      opts: { fontSize: 9.6, tier: 'primary' }
+    });
+    queue.push({
+      text: `${mod.terrain.labelTh} • ${mod.rainRiskTh}`,
+      sx: x + w * 0.5,
+      sy: mapY + mapH + 31,
+      priority: 1,
+      opts: { fontSize: 8.9, tier: 'secondary' }
+    });
+  }
 
   const showSec = state.layers?.showSecondaryLabels !== false;
   flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 5, dropSecondary: narrow || !showSec });
