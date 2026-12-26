@@ -244,7 +244,7 @@ test('Render smoke test: 1A, 1B, 2A, 2B, 3A, 3B, 4A, 4B at 360x800 & 800x360 wit
   }
 });
 
-test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v4 SW, Real-World Engine & Zero-Idle-GPU', () => {
+test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engine & Zero-Idle-GPU', () => {
   const emojiRe = /\p{Extended_Pictographic}/gu;
   const checkExts = new Set(['.html', '.js', '.mjs', '.css', '.webmanifest']);
   const walk = (dir, out = []) => {
@@ -270,7 +270,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v4 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v4/);
+  assert.match(sw, /meteorological-info-v5/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
