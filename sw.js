@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v3';
+const CACHE_NAME = 'meteorological-info-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -25,7 +25,17 @@ const PRECACHE_URLS = [
   './share/sims-catalog.js',
   './share/canvas-labels.js',
   './share/math-core.js',
-  './share/tooltip.js'
+  './share/tooltip.js',
+  './share/vendor/three.module.min.js',
+  './share/vendor/three.core.min.js',
+  './share/vendor/d3-geo.min.js',
+  './share/vendor/topojson-client.min.js',
+  './share/geo/world-110m.topo.json',
+  './share/geo/asia-thailand-50m.topo.json',
+  './share/realworld/cartography-engine.js',
+  './share/realworld/globe-engine.js',
+  './share/realworld/flow-streamlines.js',
+  './share/realworld/weather-diorama-engine.js'
 ];
 
 function isCacheable(res) {

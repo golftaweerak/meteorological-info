@@ -4,14 +4,17 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=3';
-import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=3';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=3';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=3';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=3';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=3';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=3';
-import { renderLiveCharts } from './render/charts.js?v=3';
+import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=4';
+import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=4';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=4';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=4';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=4';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=4';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=4';
+import { renderLiveCharts } from './render/charts.js?v=4';
+import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
+import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
 
 const TIP_KEY = 'mi_tip_dismissed_v3';
 const MISSIONS_DONE_KEY = 'mi_missions_done_v3';
@@ -96,6 +99,15 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
   const state = structuredClone(DEFAULT_STATE);
   Object.assign(state.layers, getDefaultLayerVisibility(window.innerWidth, window.innerHeight));
+  const camera3d = {
+    frontYawDeg: -14,
+    frontPitchDeg: 18,
+    frontZoom: 1.0,
+    cycYawDeg: -18,
+    cycPitchDeg: 28,
+    cycZoom: 1.0
+  };
+  let lastDtSec = 0;
 
   let activeMissionId = null;
   let completedMissions = new Set();
@@ -184,6 +196,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
   function drawFrame() {
     if (!canvas || !ctx || state.activeMode === 'charts') return;
+    const isOrbit = (state.activeMode === 'mode3' && state.mode3SubView === '3B') || (state.activeMode === 'mode4' && state.mode4SubView === '4B');
+    canvas.classList.toggle('is-grabbable', isOrbit);
     const m = getCachedMetrics();
     const tw = Math.round(m.width * m.dpr);
     const th = Math.round(m.height * m.dpr);
@@ -195,13 +209,14 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     drawStaticBackdrop(ctx, m.width, m.height, m.isDark, m.dpr);
 
     const stageRect = { x: 0, y: m.topSafe, w: m.width, h: Math.max(150, m.height - m.topSafe - m.bottomSafe) };
-    const opts = { isDark: m.isDark, dpr: m.dpr };
+    const opts = { isDark: m.isDark, dpr: m.dpr, dtSec: state.playing ? lastDtSec : 0, camera3d };
 
     let res = { droppedLabels: 0, pillRects: 0 };
     if (state.activeMode === 'mode1') res = renderMode1RemoteSensing(ctx, stageRect, state, simTimeSec, opts) || res;
     else if (state.activeMode === 'mode2') res = renderMode2StationModel(ctx, stageRect, state, opts) || res;
     else if (state.activeMode === 'mode3') res = renderMode3FrontsAndAirMasses(ctx, stageRect, state, simTimeSec, opts) || res;
     else if (state.activeMode === 'mode4') res = renderMode4SynopticMap(ctx, stageRect, state, simTimeSec, opts) || res;
+    lastDtSec = 0;
 
     window.__ggTelemetry = {
       droppedLabels: res.droppedLabels || 0,
@@ -270,7 +285,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
     lastDrawTs = ts;
-    simTimeSec += dt * SPEEDS[state.speedIdx];
+    lastDtSec = dt * SPEEDS[state.speedIdx];
+    simTimeSec += lastDtSec;
     drawFrame();
     animRafId = requestAnimationFrame(tick);
   }
@@ -604,20 +620,50 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     }
   };
   let draggingRadar = false;
+  let orbitDrag = null;
   canvas?.addEventListener('pointerdown', (e) => {
     if (state.activeMode === 'mode1' && state.mode1SubView === '1A') {
       draggingRadar = true;
       updateProbeFromEvent(e);
     } else if (state.activeMode === 'mode3' && state.mode3SubView === '3A') {
       trySelectAirMassFromEvent(e);
+    } else if (state.activeMode === 'mode3' && state.mode3SubView === '3B') {
+      orbitDrag = { kind: 'front', x: e.clientX, y: e.clientY, yaw: camera3d.frontYawDeg, pitch: camera3d.frontPitchDeg };
+      canvas.setPointerCapture?.(e.pointerId);
+    } else if (state.activeMode === 'mode4' && state.mode4SubView === '4B') {
+      orbitDrag = { kind: 'cyc', x: e.clientX, y: e.clientY, yaw: camera3d.cycYawDeg, pitch: camera3d.cycPitchDeg };
+      canvas.setPointerCapture?.(e.pointerId);
     }
   });
   canvas?.addEventListener('pointermove', (e) => {
-    if (draggingRadar && state.activeMode === 'mode1' && state.mode1SubView === '1A') updateProbeFromEvent(e);
+    if (draggingRadar && state.activeMode === 'mode1' && state.mode1SubView === '1A') {
+      updateProbeFromEvent(e);
+    } else if (orbitDrag) {
+      const dx = (e.clientX - orbitDrag.x) * 0.45;
+      const dy = (e.clientY - orbitDrag.y) * 0.35;
+      if (orbitDrag.kind === 'front') {
+        camera3d.frontYawDeg = Math.max(-75, Math.min(75, orbitDrag.yaw + dx));
+        camera3d.frontPitchDeg = Math.max(4, Math.min(72, orbitDrag.pitch + dy));
+      } else {
+        camera3d.cycYawDeg = Math.max(-85, Math.min(85, orbitDrag.yaw + dx));
+        camera3d.cycPitchDeg = Math.max(8, Math.min(76, orbitDrag.pitch + dy));
+      }
+      drawFrame();
+    }
   });
-  const endRadarDrag = () => { draggingRadar = false; };
+  const endRadarDrag = () => { draggingRadar = false; orbitDrag = null; };
   canvas?.addEventListener('pointerup', endRadarDrag);
   canvas?.addEventListener('pointercancel', endRadarDrag);
+  canvas?.addEventListener('wheel', (e) => {
+    const isFront = state.activeMode === 'mode3' && state.mode3SubView === '3B';
+    const isCyc = state.activeMode === 'mode4' && state.mode4SubView === '4B';
+    if (!isFront && !isCyc) return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.92 : 1.08;
+    if (isFront) camera3d.frontZoom = Math.max(0.68, Math.min(1.85, camera3d.frontZoom * factor));
+    else camera3d.cycZoom = Math.max(0.68, Math.min(1.85, camera3d.cycZoom * factor));
+    drawFrame();
+  }, { passive: false });
 
   // Bidirectional layer sync
   document.querySelectorAll('[data-layer-sync]').forEach((el) => {
@@ -705,12 +751,19 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('miResetBtn')?.addEventListener('click', () => {
     setPlaying(false);
     simTimeSec = 0;
+    camera3d.frontYawDeg = -14; camera3d.frontPitchDeg = 18; camera3d.frontZoom = 1.0;
+    camera3d.cycYawDeg = -18; camera3d.cycPitchDeg = 28; camera3d.cycZoom = 1.0;
     Object.assign(state, structuredClone(DEFAULT_STATE), { activeMode: state.activeMode });
     Object.assign(state.layers, getDefaultLayerVisibility(window.innerWidth, window.innerHeight));
     renderSubViewBar();
     syncContextualSidebar();
     syncControlsFromState();
     drawCurrent();
+  });
+
+  window.addEventListener('pagehide', () => {
+    disposeWeatherDioramaEngine();
+    disposeGlobeEngine();
   });
 
   window.addEventListener('resize', () => { invalidateMetrics(); drawCurrent(); });
@@ -728,4 +781,5 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   syncControlsFromState();
   renderDiscoverLists();
   drawCurrent();
+  loadGeoData().then(() => drawCurrent()).catch(() => {});
 }

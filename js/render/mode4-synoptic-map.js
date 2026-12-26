@@ -10,9 +10,9 @@ import {
   evaluateSynopticPressureField,
   getSynopticMapFeatures,
   computeCycloneTrackState
-} from '../core/physics-synoptic-map.js?v=3';
-import { decomposeWindBarbs } from '../core/physics-station-model.js?v=3';
-import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=3';
+} from '../core/physics-synoptic-map.js?v=4';
+import { decomposeWindBarbs } from '../core/physics-station-model.js?v=4';
+import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=4';
 import {
   halton,
   getCleanLabelColors,
@@ -25,7 +25,16 @@ import {
   drawWmoFrontLine,
   drawAnvilCbCloud,
   drawLowBezierCloud
-} from './backdrop.js?v=3';
+} from './backdrop.js?v=4';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
+import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=10';
+
+const synFlowField = new StreamlineField2D(1100, 5);
+const SYN_LONLAT = {
+  CMI: [98.98, 18.79], KKN: [102.82, 16.43], UBN: [104.86, 15.24],
+  BKK: [100.50, 13.75], PKT: [98.39, 7.88], SKA: [100.59, 7.19]
+};
 
 const SPIRAL_N = 64;
 const spiralSeed = new Float32Array(SPIRAL_N * 2);
@@ -48,31 +57,70 @@ function render4ASynopticMap(ctx, stageRect, state, opts) {
   const mapH = Math.min(availH, mapW / 1.38);
   const mapX = x + (w - mapW) * 0.5;
   const mapY = y + padTop;
+  const mapRect = { x: mapX, y: mapY, w: mapW, h: mapH };
 
-  // Sea backdrop
-  const sea = ctx.createLinearGradient(0, mapY, 0, mapY + mapH);
-  sea.addColorStop(0, isDark ? 'rgba(9, 28, 48, 0.85)' : 'rgba(186, 230, 253, 0.65)');
-  sea.addColorStop(1, isDark ? 'rgba(7, 36, 52, 0.90)' : 'rgba(125, 211, 252, 0.50)');
-  ctx.fillStyle = sea;
-  ctx.fillRect(mapX, mapY, mapW, mapH);
+  // Real Natural Earth 50m SE Asia–Thailand–South China Sea basemap (fallback in Node)
+  const bm = drawAsiaThailandBasemap(ctx, mapRect, {
+    bounds: [86.0, 2.0, 124.0, 34.0],
+    isDark,
+    dpr: opts.dpr || 1,
+    highlightThailand: true
+  });
+  if (!bm.ready) {
+    const sea = ctx.createLinearGradient(0, mapY, 0, mapY + mapH);
+    sea.addColorStop(0, isDark ? 'rgba(9, 28, 48, 0.85)' : 'rgba(186, 230, 253, 0.65)');
+    sea.addColorStop(1, isDark ? 'rgba(7, 36, 52, 0.90)' : 'rgba(125, 211, 252, 0.50)');
+    ctx.fillStyle = sea;
+    ctx.fillRect(mapX, mapY, mapW, mapH);
 
-  // Landmasses + Thailand highlight
-  drawPolyList(
-    ctx,
-    SE_ASIA_SYNOPTIC_POLYS,
-    mapX, mapY, mapW, mapH,
-    isDark ? 'rgba(30, 41, 59, 0.85)' : 'rgba(226, 232, 240, 0.92)',
-    isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)',
-    1.1
-  );
-  drawPolyList(
-    ctx,
-    [SYNOPTIC_THAILAND_POLY],
-    mapX, mapY, mapW, mapH,
-    isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.25)',
-    isDark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(5, 150, 105, 0.72)',
-    1.5
-  );
+    drawPolyList(
+      ctx,
+      SE_ASIA_SYNOPTIC_POLYS,
+      mapX, mapY, mapW, mapH,
+      isDark ? 'rgba(30, 41, 59, 0.85)' : 'rgba(226, 232, 240, 0.92)',
+      isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)',
+      1.1
+    );
+    drawPolyList(
+      ctx,
+      [SYNOPTIC_THAILAND_POLY],
+      mapX, mapY, mapW, mapH,
+      isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.25)',
+      isDark ? 'rgba(52, 211, 153, 0.72)' : 'rgba(5, 150, 105, 0.72)',
+      1.5
+    );
+  }
+
+  // Live 1,100 RK2 wind streamlines aligned with synoptic pressure gradient + 55 deg NH deflection
+  if (bm.ready) {
+    const eps = 0.03;
+    const defl = (55 * Math.PI) / 180;
+    const sampleSynWind = (u, v) => {
+      const dpdx = (evaluateSynopticPressureField(u + eps, v, feat.season.id) - evaluateSynopticPressureField(u - eps, v, feat.season.id)) / (2 * eps);
+      const dpdy = (evaluateSynopticPressureField(u, v + eps, feat.season.id) - evaluateSynopticPressureField(u, v - eps, feat.season.id)) / (2 * eps);
+      const pgfX = -dpdx;
+      const pgfY = -dpdy;
+      const mag = Math.hypot(pgfX, pgfY);
+      if (mag < 0.8) return { vx: 0, vy: 0, skip: true };
+      const spd = Math.min(1, mag / 30);
+      const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
+      const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
+      return { vx: wx * 0.085 * (0.4 + spd), vy: wy * 0.085 * (0.4 + spd), speed: spd };
+    };
+    ctx.save();
+    ctx.beginPath(); ctx.rect(mapX, mapY, mapW, mapH); ctx.clip();
+    synFlowField.render(ctx, mapRect, sampleSynWind, opts.dtSec || 0, {
+      cacheKey: `m4a:${feat.season.id}:${Math.round(mapW)}x${Math.round(mapH)}`,
+      preSteps: 9,
+      lineWidth: 1.05,
+      alpha: isDark ? 0.48 : 0.40,
+      arrowStride: 48,
+      colorFn: (_s, spd, a) => isDark
+        ? `rgba(125, 211, 252, ${(a * (0.42 + spd * 0.58)).toFixed(3)})`
+        : `rgba(3, 105, 161, ${(a * (0.42 + spd * 0.58)).toFixed(3)})`
+    });
+    ctx.restore();
+  }
 
   // Clip isobars, ITCZ & fronts strictly inside map rect
   ctx.save();
@@ -162,11 +210,13 @@ function render4ASynopticMap(ctx, stageRect, state, opts) {
     drawCleanLabel(ctx, `${c.p} hPa`, hx, hy + 16, stageRect, { isDark, fontSize: narrow ? 9 : 10, tier: 'primary' });
   }
 
-  // 6 Thai synoptic stations with exact WMO circles & wind barbs
+  // 6 Thai synoptic stations projected to exact geographic lon/lat
   const ink = isDark ? '#f8fafc' : '#0f172a';
   for (const s of feat.stations) {
-    const sx = mapX + s.x * mapW;
-    const sy = mapY + s.y * mapH;
+    const ll = SYN_LONLAT[s.id];
+    const gp = (bm.ready && ll) ? bm.geoProj.project(ll[0], ll[1]) : null;
+    const sx = (gp && gp.valid) ? gp.x : mapX + s.x * mapW;
+    const sy = (gp && gp.valid) ? gp.y : mapY + s.y * mapH;
     drawOktasCircle(ctx, sx, sy, narrow ? 4.4 : 5.2, s.oktas, ink, ink);
     drawWindBarb(ctx, sx, sy, narrow ? 4.4 : 5.2, s.windDirDeg, decomposeWindBarbs(s.windKt), ink, narrow ? 18 : (h < 270 ? 17 : 22));
     if (!narrow && h >= 270 && state.layers?.showSecondaryLabels !== false) {
@@ -196,8 +246,49 @@ function render4BCycloneLab(ctx, stageRect, state, timeSec, opts) {
 
   // Reserve bottom strip for TMD D / TS / TY scale bar
   const scaleH = 44;
-  const contentTop = y + 26;
-  const contentH = Math.max(96, h - 26 - scaleH - 12);
+  const contentTop = y + 24;
+  const contentH = Math.max(96, h - 24 - scaleH - 12);
+
+  // WebGL2 3D Tropical Cyclone Vortex Diorama (graceful 2D fallback in Node / no-WebGL)
+  const dio = renderCycloneDiorama3D(ctx, { x, y: contentTop, w, h: contentH }, cy, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  if (dio.rendered) {
+    const barY = contentTop + contentH + 14;
+    const barX = x + (narrow ? 18 : 34);
+    const barW = w - (narrow ? 36 : 68);
+    const wD = (34 / 130) * barW;
+    const wTS = (30 / 130) * barW;
+    const wTY = barW - wD - wTS;
+    ctx.fillStyle = '#059669'; ctx.fillRect(barX, barY, wD, 14);
+    ctx.fillStyle = '#d97706'; ctx.fillRect(barX + wD, barY, wTS, 14);
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(barX + wD + wTS, barY, wTY, 14);
+    const mx = barX + Math.min(1, cy.maxWindKt / 130) * barW;
+    ctx.strokeStyle = isDark ? '#f8fafc' : '#0f172a';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(mx, barY - 5); ctx.lineTo(mx, barY + 19); ctx.stroke();
+
+    const a = dio.anchors;
+    const queue = [
+      { text: `${cy.code}: ${cy.nameTh} • ${cy.maxWindKt} kt (${cy.kmh} km/h) • ~${cy.centralPressureHpa} hPa (ลากหมุน 3 มิติได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.2, tier: 'primary' } },
+      { text: 'D (<34 kt)', sx: barX + wD * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
+      { text: 'TS (34–63 kt)', sx: barX + wD + wTS * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
+      { text: 'TY (≥64 kt)', sx: barX + wD + wTS + wTY * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } }
+    ];
+    if (cy.eyeVisible && a.eye.visible) {
+      queue.push({ text: 'ตาพายุ (Eye)', sx: a.eye.sx, sy: a.eye.sy, priority: 1, opts: { color: isDark ? '#fde047' : '#b45309', fontSize: 10, weight: '700', tier: 'primary' } });
+    }
+    if (a.eyewall.visible && !narrow) {
+      queue.push({ text: 'กำแพงตาพายุ', sx: a.eyewall.sx + 28, sy: a.eyewall.sy - 14, priority: 2, opts: { fontSize: 9.5, align: 'left', tier: 'secondary' } });
+    }
+    if (a.sea.visible) {
+      queue.push({ text: `ทะเลจีนใต้ • SST ${cy.sstC}°C`, sx: a.sea.sx, sy: a.sea.sy, priority: 2, opts: { fontSize: 9.5, tier: 'primary' } });
+    }
+    if (a.land.visible) {
+      queue.push({ text: 'ไทย–เวียดนาม', sx: a.land.sx, sy: a.land.sy, priority: 2, opts: { fontSize: 9.5, tier: 'primary' } });
+    }
+    flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow || state.layers?.showSecondaryLabels === false });
+    return { cyclone: cy, droppedLabels: 0, pillRects: 0 };
+  }
+
   const dual = !narrow && w >= 640;
   const leftW = dual ? w * 0.48 : w - 24;
   const leftX = x + 12;

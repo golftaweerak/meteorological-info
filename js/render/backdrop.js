@@ -372,3 +372,127 @@ export function drawCirrusBezier(ctx, cx, cy, w, h, isDark = true) {
   ctx.fill();
   ctx.restore();
 }
+
+// =========================================================================
+// SOFT PROCEDURAL FBM CLOUD STAMPS (Zero hard cartoon circles / Node-safe)
+// =========================================================================
+let cachedCloudStamp = null;
+
+function hash2c(ix, iy) {
+  const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function noise2c(x, y) {
+  const ix = Math.floor(x); const iy = Math.floor(y);
+  const fx = x - ix; const fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx); const v = fy * fy * (3 - 2 * fy);
+  const a = hash2c(ix, iy); const b = hash2c(ix + 1, iy);
+  const c = hash2c(ix, iy + 1); const d = hash2c(ix + 1, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm2c(x, y) {
+  return noise2c(x, y) * 0.55 + noise2c(x * 2.1, y * 2.1) * 0.30 + noise2c(x * 4.3, y * 4.3) * 0.15;
+}
+
+export function getSoftCloudStamp() {
+  if (typeof document === 'undefined') return null;
+  if (cachedCloudStamp) return cachedCloudStamp;
+  const sz = 96;
+  const c = document.createElement('canvas');
+  c.width = sz; c.height = sz;
+  const octx = c.getContext('2d');
+  if (!octx) return null;
+  const img = octx.createImageData(sz, sz);
+  const d = img.data;
+  const half = sz * 0.5;
+  for (let y = 0; y < sz; y += 1) {
+    for (let x = 0; x < sz; x += 1) {
+      const dx = (x - half) / half;
+      const dy = (y - half) / half;
+      const r = Math.hypot(dx, dy);
+      if (r >= 1) continue;
+      const n = fbm2c(dx * 2.5 + 3.4, dy * 2.5 + 5.1);
+      const t = Math.max(0, Math.min(1, (0.96 - (r + (0.45 - n) * 0.36)) / 0.65));
+      const a = t * t * (3 - 2 * t);
+      const shade = Math.max(0.55, Math.min(1.0, 0.86 + (n - 0.5) * 0.25 - dy * 0.18));
+      const idx = (y * sz + x) * 4;
+      d[idx] = Math.round(255 * shade);
+      d[idx + 1] = Math.round(255 * shade);
+      d[idx + 2] = Math.round(255 * Math.min(1, shade + 0.03));
+      d[idx + 3] = Math.round(a * 225);
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  cachedCloudStamp = c;
+  return c;
+}
+
+export function drawSoftAnvilCb(ctx, cx, baseY, w, h, isDark = true) {
+  const stamp = getSoftCloudStamp();
+  if (!stamp || typeof ctx.drawImage !== 'function') {
+    drawAnvilCbCloud(ctx, cx, baseY, w, h, isDark);
+    return;
+  }
+  const topY = baseY - h;
+  ctx.save();
+  // Dark convective storm base
+  ctx.globalAlpha = isDark ? 0.62 : 0.52;
+  ctx.drawImage(stamp, cx - w * 0.44, baseY - h * 0.28, w * 0.88, h * 0.30);
+  // Towering convective core puffs
+  for (let i = 0; i < 9; i += 1) {
+    const f = i / 8;
+    const px = cx + (halton(i + 1, 2) - 0.5) * w * 0.36;
+    const py = baseY - h * (0.20 + f * 0.54);
+    const pw = w * (0.36 + (i % 3) * 0.08);
+    const ph = h * 0.32;
+    ctx.globalAlpha = 0.50 + f * 0.20;
+    ctx.drawImage(stamp, px - pw * 0.5, py - ph * 0.5, pw, ph);
+  }
+  // Flared bright anvil top puffs
+  for (let i = 0; i < 10; i += 1) {
+    const u = (i / 9) - 0.5;
+    const px = cx + u * w * 0.96;
+    const py = topY + h * (0.12 + Math.abs(u) * 0.14);
+    const pw = w * 0.42;
+    const ph = h * 0.26;
+    ctx.globalAlpha = isDark ? 0.72 : 0.80;
+    ctx.drawImage(stamp, px - pw * 0.5, py - ph * 0.5, pw, ph);
+  }
+  ctx.restore();
+}
+
+export function drawSoftLowCloud(ctx, cx, baseY, w, h, isDark = true) {
+  const stamp = getSoftCloudStamp();
+  if (!stamp || typeof ctx.drawImage !== 'function') {
+    drawLowBezierCloud(ctx, cx, baseY, w, h, isDark);
+    return;
+  }
+  ctx.save();
+  for (let i = 0; i < 8; i += 1) {
+    const u = (i / 7) - 0.5;
+    const px = cx + u * w * 0.68;
+    const py = baseY - h * (0.36 + (1 - Math.abs(u) * 1.4) * 0.22);
+    const pw = w * 0.42;
+    const ph = h * 0.78;
+    ctx.globalAlpha = isDark ? 0.58 : 0.70;
+    ctx.drawImage(stamp, px - pw * 0.5, py - ph * 0.5, pw, ph);
+  }
+  ctx.restore();
+}
+
+export function drawSoftCirrus(ctx, cx, cy, w, h, isDark = true) {
+  const stamp = getSoftCloudStamp();
+  if (!stamp || typeof ctx.drawImage !== 'function') {
+    drawCirrusBezier(ctx, cx, cy, w, h, isDark);
+    return;
+  }
+  ctx.save();
+  for (let i = 0; i < 6; i += 1) {
+    const u = (i / 5) - 0.5;
+    const px = cx + u * w * 0.78;
+    const py = cy + Math.sin(u * 3.1) * h * 0.28;
+    ctx.globalAlpha = (isDark ? 0.42 : 0.34) * (1 - Math.abs(u) * 0.75);
+    ctx.drawImage(stamp, px - w * 0.28, py - h * 0.42, w * 0.56, h * 0.84);
+  }
+  ctx.restore();
+}

@@ -11,7 +11,7 @@ import {
   AIR_MASSES,
   computeAirMassModification,
   computeFrontCrossSectionState
-} from '../core/physics-fronts-airmasses.js?v=3';
+} from '../core/physics-fronts-airmasses.js?v=4';
 import {
   halton,
   getCleanLabelColors,
@@ -25,7 +25,19 @@ import {
   drawAnvilCbCloud,
   drawLowBezierCloud,
   drawCirrusBezier
-} from './backdrop.js?v=3';
+} from './backdrop.js?v=4';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
+import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=10';
+
+const airMassFlowField = new StreamlineField2D(820, 5);
+const AIR_MASS_GEO = {
+  cA: { c: [95, 60], wp: [[95, 60], [100, 48], [103, 36]] },
+  cP: { c: [106, 48], wp: [[106, 48], [108, 36], [104, 24], [101, 14.5]] },
+  mP: { c: [140, 42], wp: [[140, 42], [128, 35], [120, 26]] },
+  mT: { c: [90, 4], wp: [[90, 4], [94, 8], [98, 12], [101, 14.5]] },
+  cT: { c: [68, 28], wp: [[68, 28], [78, 24], [88, 21]] }
+};
 
 const RAIN_N = 48;
 const rainSeed = new Float32Array(RAIN_N * 2);
@@ -92,45 +104,78 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   const mapH = Math.min(availH, mapW / 1.48);
   const mapX = x + (w - mapW) * 0.5;
   const mapY = y + mapPadTop;
+  const mapRect = { x: mapX, y: mapY, w: mapW, h: mapH };
 
-  // Ocean backdrop inside map frame
-  const ocean = ctx.createLinearGradient(0, mapY, 0, mapY + mapH);
-  ocean.addColorStop(0, isDark ? 'rgba(9, 28, 48, 0.85)' : 'rgba(186, 230, 253, 0.65)');
-  ocean.addColorStop(1, isDark ? 'rgba(6, 40, 56, 0.88)' : 'rgba(125, 211, 252, 0.52)');
-  ctx.fillStyle = ocean;
-  ctx.fillRect(mapX, mapY, mapW, mapH);
+  // Real Natural Earth Eurasia–SE Asia–Indo-Pacific basemap (fallback in Node)
+  const bm = drawAsiaThailandBasemap(ctx, mapRect, {
+    bounds: [56.0, -8.0, 148.0, 66.0],
+    isDark,
+    dpr: opts.dpr || 1,
+    highlightThailand: true
+  });
+  if (!bm.ready) {
+    const ocean = ctx.createLinearGradient(0, mapY, 0, mapY + mapH);
+    ocean.addColorStop(0, isDark ? 'rgba(9, 28, 48, 0.85)' : 'rgba(186, 230, 253, 0.65)');
+    ocean.addColorStop(1, isDark ? 'rgba(6, 40, 56, 0.88)' : 'rgba(125, 211, 252, 0.52)');
+    ctx.fillStyle = ocean;
+    ctx.fillRect(mapX, mapY, mapW, mapH);
 
-  // Graticule lines
-  ctx.save();
-  ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 58, 138, 0.10)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 6; i += 1) {
-    const gx = mapX + (i / 6) * mapW;
-    ctx.beginPath(); ctx.moveTo(gx, mapY); ctx.lineTo(gx, mapY + mapH); ctx.stroke();
+    ctx.save();
+    ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 58, 138, 0.10)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i += 1) {
+      const gx = mapX + (i / 6) * mapW;
+      ctx.beginPath(); ctx.moveTo(gx, mapY); ctx.lineTo(gx, mapY + mapH); ctx.stroke();
+    }
+    for (let j = 1; j < 4; j += 1) {
+      const gy = mapY + (j / 4) * mapH;
+      ctx.beginPath(); ctx.moveTo(mapX, gy); ctx.lineTo(mapX + mapW, gy); ctx.stroke();
+    }
+    ctx.restore();
+
+    drawPolyList(
+      ctx,
+      EURASIA_SE_ASIA_POLYS,
+      mapX, mapY, mapW, mapH,
+      isDark ? 'rgba(30, 41, 59, 0.86)' : 'rgba(226, 232, 240, 0.92)',
+      isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)',
+      1.1
+    );
+    drawPolyList(
+      ctx,
+      [EURASIA_THAILAND_POLY],
+      mapX, mapY, mapW, mapH,
+      isDark ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.32)',
+      isDark ? '#34d399' : '#059669',
+      1.5
+    );
   }
-  for (let j = 1; j < 4; j += 1) {
-    const gy = mapY + (j / 4) * mapH;
-    ctx.beginPath(); ctx.moveTo(mapX, gy); ctx.lineTo(mapX + mapW, gy); ctx.stroke();
-  }
-  ctx.restore();
 
-  // Landmasses + highlighted Thailand
-  drawPolyList(
-    ctx,
-    EURASIA_SE_ASIA_POLYS,
-    mapX, mapY, mapW, mapH,
-    isDark ? 'rgba(30, 41, 59, 0.86)' : 'rgba(226, 232, 240, 0.92)',
-    isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.45)',
-    1.1
-  );
-  drawPolyList(
-    ctx,
-    [EURASIA_THAILAND_POLY],
-    mapX, mapY, mapW, mapH,
-    isDark ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.32)',
-    isDark ? '#34d399' : '#059669',
-    1.5
-  );
+  // Subtle regional streamlines converging along active air mass heading
+  if (bm.ready) {
+    const dirMap = {
+      cA: [0.02, 0.06], cP: [-0.02, 0.075], mP: [-0.065, 0.045],
+      mT: [0.06, -0.055], cT: [0.065, 0.02]
+    };
+    const [bx, by] = dirMap[selectedId] || [-0.02, 0.07];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(mapX, mapY, mapW, mapH); ctx.clip();
+    airMassFlowField.render(
+      ctx,
+      mapRect,
+      (u, v) => ({ vx: bx + Math.sin(v * 9) * 0.012, vy: by + Math.cos(u * 8) * 0.010, speed: 0.72 }),
+      opts.dtSec || 0,
+      {
+        cacheKey: `m3a:${selectedId}:${Math.round(mapW)}x${Math.round(mapH)}`,
+        preSteps: 7,
+        lineWidth: 1.05,
+        alpha: isDark ? 0.34 : 0.28,
+        arrowStride: 52,
+        colorFn: (_s, _sp, a) => isDark ? `rgba(186, 230, 253, ${a.toFixed(3)})` : `rgba(30, 64, 175, ${a.toFixed(3)})`
+      }
+    );
+    ctx.restore();
+  }
 
   // Subtle map frame
   ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(15, 23, 42, 0.25)';
@@ -144,10 +189,12 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   ];
 
   for (const am of AIR_MASSES) {
-    const cx = mapX + am.mapX * mapW;
-    const cy = mapY + am.mapY * mapH;
-    const rx = am.rx * mapW * 0.72;
-    const ry = am.ry * mapH * 0.82;
+    const geo = AIR_MASS_GEO[am.id];
+    const gp = (bm.ready && geo) ? bm.geoProj.project(geo.c[0], geo.c[1]) : null;
+    const cx = (gp && gp.valid) ? gp.x : mapX + am.mapX * mapW;
+    const cy = (gp && gp.valid) ? gp.y : mapY + am.mapY * mapH;
+    const rx = am.rx * mapW * 0.70;
+    const ry = am.ry * mapH * 0.80;
     const isSel = am.id === selectedId;
     lastAirMassRegions.push({ id: am.id, cx, cy, rx: Math.max(24, rx), ry: Math.max(20, ry) });
 
@@ -173,14 +220,26 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
     });
   }
 
-  // Draw active trajectory toward Thailand (or regional path for non-Thai air masses)
-  const wps = mod.airMass.waypoints.map(([nx, ny]) => [mapX + nx * mapW, mapY + ny * mapH]);
-  if (mod.terrain.id === 'sea' && mod.airMass.id === 'cP' && wps.length >= 4) {
-    // Curve cP east over South China Sea toward Southern Thailand
+  // Draw active trajectory toward Thailand
+  const amGeo = AIR_MASS_GEO[mod.airMass.id];
+  const wps = (bm.ready && amGeo)
+    ? amGeo.wp.map(([lon, lat]) => {
+        const p = bm.geoProj.project(lon, lat);
+        return [p.x, p.y];
+      })
+    : mod.airMass.waypoints.map(([nx, ny]) => [mapX + nx * mapW, mapY + ny * mapH]);
+  if (bm.ready && mod.terrain.id === 'sea' && mod.airMass.id === 'cP' && wps.length >= 4) {
+    const p2 = bm.geoProj.project(116, 20);
+    const p3 = bm.geoProj.project(100.5, 9.5);
+    wps[2] = [p2.x, p2.y]; wps[3] = [p3.x, p3.y];
+  } else if (bm.ready && mod.terrain.id === 'mountain' && mod.airMass.id === 'mT' && wps.length >= 4) {
+    const p2 = bm.geoProj.project(96, 13.5);
+    const p3 = bm.geoProj.project(101.2, 14.5);
+    wps[2] = [p2.x, p2.y]; wps[3] = [p3.x, p3.y];
+  } else if (!bm.ready && mod.terrain.id === 'sea' && mod.airMass.id === 'cP' && wps.length >= 4) {
     wps[2] = [mapX + 0.65 * mapW, mapY + 0.56 * mapH];
     wps[3] = [mapX + 0.50 * mapW, mapY + 0.72 * mapH];
-  } else if (mod.terrain.id === 'mountain' && mod.airMass.id === 'mT' && wps.length >= 4) {
-    // Show crossing Tenasserim range
+  } else if (!bm.ready && mod.terrain.id === 'mountain' && mod.airMass.id === 'mT' && wps.length >= 4) {
     wps[2] = [mapX + 0.39 * mapW, mapY + 0.68 * mapH];
     wps[3] = [mapX + 0.48 * mapW, mapY + 0.66 * mapH];
   }
@@ -219,7 +278,8 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   }
 
   // Highlight Thailand label
-  drawCleanLabel(ctx, 'ไทย', mapX + 0.47 * mapW, mapY + 0.65 * mapH, stageRect, {
+  const thP = bm.ready ? bm.geoProj.project(101.0, 14.5) : null;
+  drawCleanLabel(ctx, 'ไทย', (thP && thP.valid) ? thP.x : mapX + 0.47 * mapW, (thP && thP.valid) ? thP.y : mapY + 0.65 * mapH, stageRect, {
     isDark, color: isDark ? '#6ee7b7' : '#065f46', fontSize: narrow ? 9.5 : 10.5, weight: '700', tier: 'primary'
   });
 
@@ -255,6 +315,38 @@ function render3BFrontCrossSection(ctx, stageRect, state, timeSec, opts) {
   const anim = state.playing ? timeSec : 0.15;
 
   const compact = h < 270;
+  const dioH = Math.max(96, h - (compact ? 62 : 74));
+  const dioRect = { x, y: y + 18, w, h: dioH };
+  const dio = renderFrontDiorama3D(ctx, dioRect, fs, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  if (dio.rendered) {
+    const padX = 16;
+    const drawW = w - padX * 2;
+    const stripY = dioRect.y + dioRect.h + 6;
+    const stripPts = [];
+    for (let i = 0; i <= 4; i += 1) {
+      stripPts.push([x + padX + 24 + (i / 4) * (drawW - 48), stripY]);
+    }
+    drawWmoFrontLine(ctx, stripPts, fs.front.id, -1, narrow ? 36 : 44, narrow ? 6.5 : 8);
+
+    const a = dio.anchors;
+    const queue = [
+      { text: `${fs.front.nameTh} (${fs.front.slopeLabelTh}) • ลำดับเมฆ: ${fs.front.cloudSeqTh} (ลากหมุน 3 มิติได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11, tier: 'primary' } },
+      { text: `${fs.stageTh} • ${fs.pressureHpa} hPa • ${fs.tempC}°C • Td ${fs.dewPointC}°C`, sx: x + w * 0.5, sy: stripY + 18, priority: 1, opts: { fontSize: narrow ? 9.0 : 10.8, tier: 'primary' } },
+      { text: `${fs.weatherNowTh} • ${fs.windShiftTh}`, sx: x + w * 0.5, sy: stripY + 34, priority: 1, opts: { fontSize: narrow ? 8.8 : 10.0, tier: 'secondary' } }
+    ];
+    if (a.coldAir.visible) {
+      queue.push({ text: 'อากาศเย็น', sx: a.coldAir.sx, sy: a.coldAir.sy, priority: 2, opts: { color: isDark ? '#93c5fd' : '#1d4ed8', fontSize: 10, weight: '600', tier: 'primary' } });
+    }
+    if (a.warmAir.visible) {
+      queue.push({ text: 'อากาศอุ่น', sx: a.warmAir.sx, sy: a.warmAir.sy, priority: 2, opts: { color: isDark ? '#fdba74' : '#c2410c', fontSize: 10, weight: '600', tier: 'primary' } });
+    }
+    if (!compact && a.station.visible && state.layers?.showSecondaryLabels !== false) {
+      queue.push({ text: 'สถานีวัด', sx: a.station.sx, sy: a.station.sy - 6, priority: 2, opts: { fontSize: 9.5, tier: 'secondary' } });
+    }
+    flushCleanLabels(ctx, queue, { minX: x + 8, maxX: x + w - 8, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 4, dropSecondary: narrow || state.layers?.showSecondaryLabels === false });
+    return { frontState: fs, droppedLabels: 0, pillRects: 0 };
+  }
+
   const groundY = y + h * (compact ? 0.65 : 0.70);
   const skyTop = y + 24;
   const skyH = Math.max(80, groundY - skyTop);

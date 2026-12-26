@@ -191,6 +191,14 @@ html[data-color-mode="dark"] .gg-main-tabs {
   cursor: crosshair;
 }
 
+#miCanvas.is-grabbable {
+  cursor: grab;
+}
+
+#miCanvas.is-grabbable:active {
+  cursor: grabbing;
+}
+
 .mi-stage-top {
   position: absolute;
   top: 10px;

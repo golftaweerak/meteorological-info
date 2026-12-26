@@ -10,8 +10,17 @@ import {
   getStationNetwork,
   evaluatePressureField,
   STATION_NETWORK_PRESETS
-} from '../core/physics-station-model.js?v=3';
-import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=3';
+} from '../core/physics-station-model.js?v=4';
+import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=4';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
+
+const netFlowField = new StreamlineField2D(900, 5);
+const STATION_LONLAT = {
+  CMI: [98.98, 18.79], CRI: [99.83, 19.91], KKN: [102.82, 16.43], UBN: [104.86, 15.24],
+  BKK: [100.50, 13.75], TRD: [102.51, 12.24], PKT: [98.39, 7.88], NST: [99.96, 8.43],
+  VTE: [102.63, 17.97], HGN: [105.85, 21.03]
+};
 
 /**
  * Draws an exact WMO oktas sky cover circle (0..8 + 9 obscured).
@@ -239,11 +248,51 @@ function render2BNetwork(ctx, stageRect, state, opts) {
   const mapH = Math.min(h - 52, mapW / 1.15);
   const mapX = x + (w - mapW) / 2;
   const mapY = y + 28;
+  const mapRect = { x: mapX, y: mapY, w: mapW, h: mapH };
 
-  // Map backdrop + recognizable Thailand outline
-  ctx.fillStyle = isDark ? 'rgba(8, 25, 38, 0.72)' : 'rgba(219, 234, 254, 0.58)';
-  ctx.fillRect(mapX, mapY, mapW, mapH);
-  drawThailandOutline(ctx, mapX, mapY, mapW, mapH, isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.26)', isDark ? 'rgba(52, 211, 153, 0.55)' : 'rgba(5, 150, 105, 0.58)', 1.5);
+  // Real Natural Earth 50m Thailand basemap (fallback to outline in Node)
+  const bm = drawAsiaThailandBasemap(ctx, mapRect, {
+    bounds: [95.5, 5.0, 108.5, 22.0],
+    isDark,
+    dpr: opts.dpr || 1,
+    highlightThailand: true
+  });
+  if (!bm.ready) {
+    ctx.fillStyle = isDark ? 'rgba(8, 25, 38, 0.72)' : 'rgba(219, 234, 254, 0.58)';
+    ctx.fillRect(mapX, mapY, mapW, mapH);
+    drawThailandOutline(ctx, mapX, mapY, mapW, mapH, isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.26)', isDark ? 'rgba(52, 211, 153, 0.55)' : 'rgba(5, 150, 105, 0.58)', 1.5);
+  }
+
+  // Live StreamlineField2D wind flow driven by pressure gradient + 55 deg NH deflection
+  if (bm.ready) {
+    const eps = 0.03;
+    const defl = (55 * Math.PI) / 180;
+    const sampleNetWind = (u, v) => {
+      const dpdx = (evaluatePressureField(u + eps, v, presetId) - evaluatePressureField(u - eps, v, presetId)) / (2 * eps);
+      const dpdy = (evaluatePressureField(u, v + eps, presetId) - evaluatePressureField(u, v - eps, presetId)) / (2 * eps);
+      const pgfX = -dpdx;
+      const pgfY = -dpdy;
+      const mag = Math.hypot(pgfX, pgfY);
+      if (mag < 0.8) return { vx: 0, vy: 0, skip: true };
+      const spd = Math.min(1, mag / 26);
+      const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
+      const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
+      return { vx: wx * 0.075 * (0.4 + spd), vy: wy * 0.075 * (0.4 + spd), speed: spd };
+    };
+    ctx.save();
+    ctx.beginPath(); ctx.rect(mapX, mapY, mapW, mapH); ctx.clip();
+    netFlowField.render(ctx, mapRect, sampleNetWind, opts.dtSec || 0, {
+      cacheKey: `m2b:${presetId}:${Math.round(mapW)}x${Math.round(mapH)}`,
+      preSteps: 8,
+      lineWidth: 1.1,
+      alpha: isDark ? 0.52 : 0.44,
+      arrowStride: 46,
+      colorFn: (_smp, spd, a) => isDark
+        ? `rgba(110, 231, 183, ${(a * (0.45 + spd * 0.55)).toFixed(3)})`
+        : `rgba(4, 120, 87, ${(a * (0.45 + spd * 0.55)).toFixed(3)})`
+    });
+    ctx.restore();
+  }
 
   // Smooth analytic Isobars via marching grid segments
   if (state.showIsobars) {
@@ -294,11 +343,13 @@ function render2BNetwork(ctx, stageRect, state, opts) {
     }
   }
 
-  // Plot miniature station models
+  // Plot miniature station models at exact geographic lon/lat when TopoJSON ready
   const ink = isDark ? '#e2e8f0' : '#0f172a';
   for (const s of stations) {
-    const sx = mapX + s.x * mapW;
-    const sy = mapY + s.y * mapH;
+    const ll = STATION_LONLAT[s.id];
+    const gp = (bm.ready && ll) ? bm.geoProj.project(ll[0], ll[1]) : null;
+    const sx = (gp && gp.valid) ? gp.x : mapX + s.x * mapW;
+    const sy = (gp && gp.valid) ? gp.y : mapY + s.y * mapH;
     drawOktasCircle(ctx, sx, sy, 5.2, s.oktas, ink, ink);
     drawWindBarb(ctx, sx, sy, 5.2, s.windDirDeg, decomposeWindBarbs(s.windKt), ink, h < 270 ? 17 : 22);
     if (!narrow && h >= 270 && state.layers?.showSecondaryLabels !== false) {

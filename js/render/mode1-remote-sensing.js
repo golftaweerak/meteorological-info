@@ -4,7 +4,7 @@
  * Strictly ZERO ctx.roundRect calls! Uses Halton Float32Array rain particles & Bezier clouds.
  */
 
-import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=3';
+import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=4';
 import {
   halton,
   getCleanLabelColors,
@@ -13,8 +13,13 @@ import {
   drawThailandOutline,
   drawAnvilCbCloud,
   drawLowBezierCloud,
-  drawCirrusBezier
-} from './backdrop.js?v=3';
+  drawCirrusBezier,
+  drawSoftAnvilCb,
+  drawSoftLowCloud,
+  drawSoftCirrus,
+  getSoftCloudStamp
+} from './backdrop.js?v=4';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
 
 const RAIN_N = 32;
 const rainSeed = new Float32Array(RAIN_N * 2);
@@ -56,8 +61,20 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
 
-  // Recognizable Thailand map inside radar scope
-  drawThailandOutline(ctx, cx - r * 0.92, cy - r * 0.92, r * 1.84, r * 1.84, 'rgba(16, 185, 129, 0.14)', 'rgba(52, 211, 153, 0.45)', 1.2);
+  // Real Natural Earth 50m Thailand–Gulf–Andaman basemap inside radar scope (fallback to outline in Node)
+  const scopeRect = { x: cx - r, y: cy - r, w: r * 2, h: r * 2 };
+  const bm = drawAsiaThailandBasemap(ctx, scopeRect, {
+    bounds: [95.0, 5.2, 106.8, 21.0],
+    isDark: true,
+    dpr: opts.dpr || 1,
+    highlightThailand: true
+  });
+  if (!bm.ready) {
+    drawThailandOutline(ctx, cx - r * 0.92, cy - r * 0.92, r * 1.84, r * 1.84, 'rgba(16, 185, 129, 0.14)', 'rgba(52, 211, 153, 0.45)', 1.2);
+  } else {
+    ctx.fillStyle = 'rgba(4, 16, 24, 0.38)';
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
 
   // Range rings (80 / 160 / 240 km)
   if (state.layers?.showRangeRings !== false) {
@@ -72,55 +89,62 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
     ctx.stroke();
   }
 
-  // Storm echo cells (dBZ reflectivity OR Doppler velocity colors)
-  for (const c of cells) {
+  // Organic multi-lobe FBM storm echo cells (dBZ reflectivity OR Doppler velocity colors)
+  for (let ci = 0; ci < cells.length; ci += 1) {
+    const c = cells[ci];
     const sx = cx + c.cx * r;
     const sy = cy + c.cy * r;
     const sr = c.rOuter * r;
-    const grad = ctx.createRadialGradient(sx, sy, sr * 0.06, sx, sy, sr);
-    if (state.dopplerMode) {
-      // Exact radial velocity dot product relative to radar station (0,0)
-      // stormDirDeg is the direction the storm moves TOWARD
-      const radToCell = Math.atan2(c.cy, c.cx);
-      const windRad = (((Number(state.stormDirDeg ?? 45)) - 90) * Math.PI) / 180;
-      const radialDot = Math.cos(windRad - radToCell);
-      if (Math.abs(radialDot) < 0.16) {
-        grad.addColorStop(0, 'rgba(148, 163, 184, 0.72)');
-        grad.addColorStop(0.6, 'rgba(100, 116, 139, 0.36)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-      } else if (radialDot < 0) {
-        grad.addColorStop(0, 'rgba(6, 182, 212, 0.88)');
-        grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.56)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+    const lobes = 4;
+    for (let lb = 0; lb < lobes; lb += 1) {
+      const ang = halton(ci * 7 + lb + 1, 2) * Math.PI * 2;
+      const off = lb === 0 ? 0 : sr * (0.18 + halton(ci * 5 + lb + 2, 3) * 0.28);
+      const lx = sx + Math.cos(ang) * off;
+      const ly = sy + Math.sin(ang) * off;
+      const lr = sr * (lb === 0 ? 1.0 : (0.58 + halton(ci * 3 + lb + 3, 5) * 0.28));
+      const grad = ctx.createRadialGradient(lx, ly, lr * 0.06, lx, ly, lr);
+      if (state.dopplerMode) {
+        const radToCell = Math.atan2(c.cy, c.cx);
+        const windRad = (((Number(state.stormDirDeg ?? 45)) - 90) * Math.PI) / 180;
+        const radialDot = Math.cos(windRad - radToCell);
+        if (Math.abs(radialDot) < 0.16) {
+          grad.addColorStop(0, 'rgba(148, 163, 184, 0.56)');
+          grad.addColorStop(0.6, 'rgba(100, 116, 139, 0.28)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+        } else if (radialDot < 0) {
+          grad.addColorStop(0, 'rgba(6, 182, 212, 0.72)');
+          grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.44)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+        } else {
+          grad.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
+          grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.42)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+        }
+      } else if (c.peakDbz >= 55) {
+        grad.addColorStop(0, lb === 0 ? 'rgba(168, 85, 247, 0.88)' : 'rgba(220, 38, 38, 0.72)');
+        grad.addColorStop(0.32, 'rgba(220, 38, 38, 0.72)');
+        grad.addColorStop(0.62, 'rgba(217, 119, 6, 0.54)');
+        grad.addColorStop(0.84, 'rgba(16, 185, 129, 0.36)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      } else if (c.peakDbz >= 45) {
+        grad.addColorStop(0, 'rgba(220, 38, 38, 0.74)');
+        grad.addColorStop(0.45, 'rgba(217, 119, 6, 0.58)');
+        grad.addColorStop(0.75, 'rgba(16, 185, 129, 0.40)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      } else if (c.peakDbz >= 30) {
+        grad.addColorStop(0, 'rgba(217, 119, 6, 0.68)');
+        grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.42)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
       } else {
-        grad.addColorStop(0, 'rgba(239, 68, 68, 0.88)');
-        grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.55)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.58)');
+        grad.addColorStop(0.65, 'rgba(16, 185, 129, 0.26)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
       }
-    } else if (c.peakDbz >= 55) {
-      grad.addColorStop(0, 'rgba(168, 85, 247, 0.92)');
-      grad.addColorStop(0.32, 'rgba(220, 38, 38, 0.85)');
-      grad.addColorStop(0.62, 'rgba(217, 119, 6, 0.68)');
-      grad.addColorStop(0.84, 'rgba(16, 185, 129, 0.48)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    } else if (c.peakDbz >= 45) {
-      grad.addColorStop(0, 'rgba(220, 38, 38, 0.88)');
-      grad.addColorStop(0.45, 'rgba(217, 119, 6, 0.72)');
-      grad.addColorStop(0.75, 'rgba(16, 185, 129, 0.52)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    } else if (c.peakDbz >= 30) {
-      grad.addColorStop(0, 'rgba(217, 119, 6, 0.82)');
-      grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.55)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    } else {
-      grad.addColorStop(0, 'rgba(16, 185, 129, 0.72)');
-      grad.addColorStop(0.65, 'rgba(16, 185, 129, 0.34)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   // Sweeping radar beam (rotates smoothly when playing, static angle when paused)
@@ -213,11 +237,11 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
       }
     }
 
-    // Anvil Cb or low Bezier cloud based on intensity (skip cloud when clear sky < 15 dBZ)
+    // Soft volumetric Anvil Cb or low cloud based on intensity (skip cloud when clear sky < 15 dBZ)
     if (probe.dbz >= 32) {
-      drawAnvilCbCloud(ctx, cbCenterX, cloudBaseY, Math.min(rw * 0.78, 195), cloudH, isDark);
+      drawSoftAnvilCb(ctx, cbCenterX, cloudBaseY, Math.min(rw * 0.78, 195), cloudH, isDark);
     } else if (probe.dbz >= 15) {
-      drawLowBezierCloud(ctx, cbCenterX, cloudBaseY, Math.min(rw * 0.62, 150), Math.max(26, cloudH * 0.5), isDark);
+      drawSoftLowCloud(ctx, cbCenterX, cloudBaseY, Math.min(rw * 0.62, 150), Math.max(26, cloudH * 0.5), isDark);
     }
 
     if (state.layers?.showSecondaryLabels !== false) {
@@ -269,10 +293,32 @@ function render1BSatellite(ctx, stageRect, state, opts) {
     const bx = x + padX + i * colW + 4;
     const bw = colW - 8;
 
-    // Satellite pixel brightness (grayscale 0 = black -> 255 = bright white)
+    // Satellite pixel brightness swatch + soft FBM cloud-top texture
     const lum = Math.round((obj.brightness / 100) * 245);
-    ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+    ctx.fillStyle = `rgb(${Math.round(lum * 0.35)},${Math.round(lum * 0.38)},${Math.round(lum * 0.42)})`;
     ctx.fillRect(bx, satTop, bw, satH);
+    const stamp = getSoftCloudStamp();
+    if (stamp && typeof ctx.drawImage === 'function' && obj.brightness > 5) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bx, satTop, bw, satH);
+      ctx.clip();
+      ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.fillRect(bx, satTop, bw, satH);
+      const puffs = obj.id === 'surface' ? 3 : 6;
+      for (let p = 0; p < puffs; p += 1) {
+        const px = bx + halton(p + i * 5 + 1, 2) * bw;
+        const py = satTop + halton(p + i * 3 + 2, 3) * satH;
+        const pw = bw * (obj.id === 'cirrus' ? 0.78 : 0.60);
+        const ph = satH * (obj.id === 'cirrus' ? 0.44 : 0.68);
+        ctx.globalAlpha = Math.min(0.65, (obj.brightness / 100) * 0.55);
+        ctx.drawImage(stamp, px - pw * 0.5, py - ph * 0.5, pw, ph);
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.fillRect(bx, satTop, bw, satH);
+    }
     ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.25)' : 'rgba(15, 23, 42, 0.25)';
     ctx.lineWidth = 1;
     ctx.strokeRect(bx, satTop, bw, satH);
@@ -286,14 +332,14 @@ function render1BSatellite(ctx, stageRect, state, opts) {
       drawCleanLabel(ctx, shortNote.length > 14 ? shortNote.slice(0, 12) : shortNote, cx, satTop + satH * 0.76, stageRect, { isDark, color: textInk, haloColor: textHalo, fontSize: 9.5, tier: 'secondary' });
     }
 
-    // Matching cloud in atmospheric cross-section directly below
+    // Matching soft volumetric cloud in atmospheric cross-section directly below
     const cloudBase = groundY - 24;
     if (obj.id === 'cb') {
-      drawAnvilCbCloud(ctx, cx, cloudBase, Math.min(bw * 0.92, 118), Math.max(46, (groundY - atmoTop) * 0.78), isDark);
+      drawSoftAnvilCb(ctx, cx, cloudBase, Math.min(bw * 0.92, 118), Math.max(46, (groundY - atmoTop) * 0.78), isDark);
     } else if (obj.id === 'stratus') {
-      drawLowBezierCloud(ctx, cx, groundY - 22, Math.min(bw * 0.90, 110), 22, isDark);
+      drawSoftLowCloud(ctx, cx, groundY - 22, Math.min(bw * 0.90, 110), 22, isDark);
     } else if (obj.id === 'cirrus') {
-      drawCirrusBezier(ctx, cx, atmoTop + (groundY - atmoTop) * 0.22, Math.min(bw * 0.92, 116), 20, isDark);
+      drawSoftCirrus(ctx, cx, atmoTop + (groundY - atmoTop) * 0.22, Math.min(bw * 0.92, 116), 20, isDark);
     }
 
     queue.push({ text: obj.shortTh, sx: cx, sy: satBot + 14, priority: 1, opts: { fontSize: narrow ? 9.5 : 10.5, tier: 'primary' } });

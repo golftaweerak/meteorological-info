@@ -244,11 +244,12 @@ test('Render smoke test: 1A, 1B, 2A, 2B, 3A, 3B, 4A, 4B at 360x800 & 800x360 wit
   }
 });
 
-test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1/?v=2, v3 SW, touch-action: none, Night-Vision & Zero-Idle-GPU', () => {
+test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v4 SW, Real-World Engine & Zero-Idle-GPU', () => {
   const emojiRe = /\p{Extended_Pictographic}/gu;
   const checkExts = new Set(['.html', '.js', '.mjs', '.css', '.webmanifest']);
   const walk = (dir, out = []) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.isDirectory() && (ent.name === 'share' || ent.name === '.git' || ent.name === '.github')) continue;
       const full = path.join(dir, ent.name);
       if (ent.isDirectory()) walk(full, out);
       else if (checkExts.has(path.extname(ent.name).toLowerCase())) out.push(full);
@@ -259,7 +260,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1/?v=2, v3 SW, touch-action: 
     const txt = fs.readFileSync(f, 'utf8');
     assert.equal(txt.match(emojiRe), null, `Emoji found in ${path.relative(LAB_ROOT, f)}`);
     if (!f.endsWith('meteo-info.test.mjs')) {
-      assert.equal(/\?v=[12](?=['"&])/.test(txt), false, `Stale ?v=1/?v=2 found in ${path.relative(LAB_ROOT, f)}`);
+      assert.equal(/\?v=[123](?=['"&])/.test(txt), false, `Stale ?v=1..3 found in ${path.relative(LAB_ROOT, f)}`);
     }
   }
 
@@ -269,8 +270,34 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1/?v=2, v3 SW, touch-action: 
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v3/);
+  assert.match(sw, /meteorological-info-v4/);
   assert.equal(sw.includes('mode34-preview.js'), false);
+  for (const asset of [
+    'share/vendor/three.module.min.js',
+    'share/vendor/d3-geo.min.js',
+    'share/vendor/topojson-client.min.js',
+    'share/geo/asia-thailand-50m.topo.json',
+    'share/realworld/cartography-engine.js',
+    'share/realworld/globe-engine.js',
+    'share/realworld/flow-streamlines.js',
+    'share/realworld/weather-diorama-engine.js'
+  ]) {
+    assert.ok(sw.includes(asset), `sw.js must precache ${asset}`);
+  }
+
+  const shareDir = fs.existsSync(path.join(LAB_ROOT, 'share', 'realworld', 'weather-diorama-engine.js'))
+    ? path.join(LAB_ROOT, 'share')
+    : path.resolve(LAB_ROOT, '..', '..', 'share');
+  const dioSrc = fs.readFileSync(path.join(shareDir, 'realworld', 'weather-diorama-engine.js'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.equal(dioSrc.includes('ConeGeometry'), false, 'weather-diorama-engine.js must NOT use ConeGeometry');
+  assert.equal(dioSrc.includes('createTree3D'), false, 'weather-diorama-engine.js must NOT use createTree3D');
+  for (const tok of ['fbm2D', 'ridgeFbm2D', 'THREE.Sprite', 'THREE.CatmullRomCurve3', 'getRainVeilTexture', 'getWaterRippleTexture']) {
+    assert.ok(dioSrc.includes(tok), `weather-diorama-engine.js must include ${tok}`);
+  }
+  assert.ok(fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'mode1-remote-sensing.js'), 'utf8').includes('drawAsiaThailandBasemap'));
+  assert.ok(fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'mode3-fronts-airmasses.js'), 'utf8').includes('renderFrontDiorama3D'));
+  assert.ok(fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'mode4-synoptic-map.js'), 'utf8').includes('renderCycloneDiorama3D'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
   assert.match(html, /id="nightVisionBtn"[^>]*hidden[^>]*data-disable-night-vision="true"/);

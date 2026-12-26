@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM/Canvas imports).
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=3';
-import { computeStationModel } from './physics-station-model.js?v=3';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=3';
-import { computeCycloneTrackState } from './physics-synoptic-map.js?v=3';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=4';
+import { computeStationModel } from './physics-station-model.js?v=4';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=4';
+import { computeCycloneTrackState } from './physics-synoptic-map.js?v=4';
 
 export const LAB_MISSIONS = [
   {
