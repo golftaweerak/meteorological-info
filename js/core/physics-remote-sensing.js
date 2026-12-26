@@ -53,14 +53,30 @@ export function dbzToRainRate(rawDbz) {
 
 /**
  * Normalized radar storm cells on [-1, 1]^2 (center = station radar).
+ * Optional opts: { radarTimeSec, stormSpeedMs, stormDirDeg } to advect cells smoothly along stormDirDeg.
  */
-export function getRadarStormCells(stormIntensityDbz = 52) {
+export function getRadarStormCells(stormIntensityDbz = 52, opts = {}) {
   const peak = clamp(Number(stormIntensityDbz ?? 52), 15, 68);
-  return [
+  const base = [
     { id: 'main-cb', cx: -0.22, cy: -0.18, rOuter: 0.42, peakDbz: peak },
     { id: 'east-mod', cx: 0.36, cy: 0.14, rOuter: 0.30, peakDbz: Math.max(18, peak * 0.72) },
     { id: 'south-light', cx: -0.06, cy: 0.46, rOuter: 0.28, peakDbz: Math.max(15, peak * 0.50) }
   ];
+  const radarTimeSec = Number(opts?.radarTimeSec || 0);
+  if (!radarTimeSec) return base;
+
+  const stormSpeedMs = clamp(Number(opts?.stormSpeedMs ?? 12), 0, 35);
+  const stormDirDeg = ((Number(opts?.stormDirDeg ?? 45) % 360) + 360) % 360;
+  const windRad = ((stormDirDeg - 90) * Math.PI) / 180;
+  const speedNorm = stormSpeedMs * 0.0085;
+  const dx = Math.cos(windRad) * speedNorm * radarTimeSec;
+  const dy = Math.sin(windRad) * speedNorm * radarTimeSec;
+  const wrap = (v) => ((((v + 1.25) % 2.5) + 2.5) % 2.5) - 1.25;
+  return base.map((c) => ({
+    ...c,
+    cx: wrap(c.cx + dx),
+    cy: wrap(c.cy + dy)
+  }));
 }
 
 export function computeRadarProbe(raw = {}) {
@@ -70,8 +86,9 @@ export function computeRadarProbe(raw = {}) {
   const stormDirDeg = ((Number(raw.stormDirDeg ?? 45) % 360) + 360) % 360;
   const stormSpeedMs = clamp(Number(raw.stormSpeedMs ?? 12), 0, 35);
   const dopplerMode = Boolean(raw.dopplerMode);
+  const radarTimeSec = Number(raw.radarTimeSec || 0);
 
-  const cells = getRadarStormCells(stormIntensityDbz);
+  const cells = getRadarStormCells(stormIntensityDbz, { radarTimeSec, stormSpeedMs, stormDirDeg });
   let dbz = 4;
   for (const c of cells) {
     const dist = Math.hypot(probeX - c.cx, probeY - c.cy);

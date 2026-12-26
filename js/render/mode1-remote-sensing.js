@@ -40,7 +40,11 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
   const narrow = w < 640;
   const anim = state.playing ? timeSec : 0.2;
   const probe = computeRadarProbe(state);
-  const cells = getRadarStormCells(state.stormIntensityDbz);
+  const cells = getRadarStormCells(state.stormIntensityDbz, {
+    radarTimeSec: state.radarTimeSec || 0,
+    stormSpeedMs: state.stormSpeedMs,
+    stormDirDeg: state.stormDirDeg
+  });
 
   const showCross = !narrow && h >= 210;
   const discZoneW = showCross ? w * 0.54 : w;
@@ -145,6 +149,36 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
       ctx.arc(lx, ly, lr, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  // Subtle storm motion vector arrow on primary cell (visible even when paused)
+  const spdMs = Math.max(0, Math.min(35, Number(state.stormSpeedMs ?? 12)));
+  if (spdMs > 0 && cells.length > 0) {
+    const c0 = cells[0];
+    const ax0 = cx + c0.cx * r;
+    const ay0 = cy + c0.cy * r;
+    const windRad = (((Number(state.stormDirDeg ?? 45)) - 90) * Math.PI) / 180;
+    const arrowLen = Math.max(20, Math.min(54, 16 + spdMs * 1.15));
+    const ax1 = ax0 + Math.cos(windRad) * arrowLen;
+    const ay1 = ay0 + Math.sin(windRad) * arrowLen;
+    const headLen = 8;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.82)';
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(ax0, ay0);
+    ctx.lineTo(ax1, ay1);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(ax1, ay1);
+    ctx.lineTo(ax1 - headLen * Math.cos(windRad - 0.45), ay1 - headLen * Math.sin(windRad - 0.45));
+    ctx.lineTo(ax1 - headLen * Math.cos(windRad + 0.45), ay1 - headLen * Math.sin(windRad + 0.45));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   // Sweeping radar beam (rotates smoothly when playing, static angle when paused)

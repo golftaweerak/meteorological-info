@@ -51,6 +51,7 @@ const DEFAULT_STATE = {
   dopplerMode: false,
   stormSpeedMs: 12,
   stormDirDeg: 45,
+  radarTimeSec: 0,
   satChannel: 'ir',
   isDaytime: true,
   upperMoisturePct: 45,
@@ -171,6 +172,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   let animRafId = 0;
   let lastTs = 0;
   let lastDrawTs = 0;
+  let lastHudTs = 0;
   let simTimeSec = 0;
 
   function invalidateMetrics() {
@@ -287,6 +289,14 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     lastDrawTs = ts;
     lastDtSec = dt * SPEEDS[state.speedIdx];
     simTimeSec += lastDtSec;
+    if (state.activeMode === 'mode1' && state.mode1SubView === '1A') {
+      state.radarTimeSec = (state.radarTimeSec || 0) + lastDtSec;
+      if (!lastHudTs || ts - lastHudTs >= 140) {
+        lastHudTs = ts;
+        updateMechanismSummary();
+        updateMissionHud();
+      }
+    }
     drawFrame();
     animRafId = requestAnimationFrame(tick);
   }
@@ -353,7 +363,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     const sv = currentSubViewKey();
     const span = tipEl.querySelector('span');
     if (sv === '1A') {
-      if (span) span.textContent = 'แตะบนจอเรดาร์ตรวจค่า dBZ • กดเล่นดูลำเรดาร์กวาด';
+      if (span) span.textContent = 'แตะบนจอเรดาร์ตรวจค่า dBZ • กดเล่นดูกลุ่มฝนเคลื่อนตามลมและลำเรดาร์กวาด';
       tipEl.hidden = false;
     } else if (sv === '3A') {
       if (span) span.textContent = 'แตะมวลอากาศบนแผนที่เพื่อดูเส้นทางและการปรับตัว';
@@ -473,6 +483,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         activeMissionId = btn.getAttribute('data-mission');
         const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
         document.getElementById('miMissionHudHint').hidden = true;
+        if (m?.solvePatch && ('probeX' in m.solvePatch || m.solvePatch.mode1SubView === '1A')) state.radarTimeSec = 0;
         if (state.activeMode === 'charts' && m?.solvePatch?.activeMode) setMode(m.solvePatch.activeMode);
         else updateMissionHud();
         collapseSidebarOnMobile();
@@ -489,6 +500,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       btn.addEventListener('click', () => {
         const p = QUICK_SCENARIOS.find((x) => x.id === btn.getAttribute('data-preset'));
         if (!p) return;
+        state.radarTimeSec = 0;
         Object.assign(state, p.patch);
         syncControlsFromState();
         setMode(p.mode);
@@ -736,6 +748,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('miMissionSolveBtn')?.addEventListener('click', () => {
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
+    state.radarTimeSec = 0;
     Object.assign(state, ev.mission.solvePatch);
     syncControlsFromState();
     setMode(ev.mission.solvePatch.activeMode || state.activeMode);

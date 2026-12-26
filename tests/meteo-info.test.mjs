@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { dbzToRainRate, computeRadarProbe, computeSatelliteChannel } from '../js/core/physics-remote-sensing.js';
+import { dbzToRainRate, getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../js/core/physics-remote-sensing.js';
 import {
   encodePressurePPP,
   decodePressurePPP,
@@ -82,6 +82,16 @@ test('Mode 1: Radar dBZ -> rain rate (Marshall-Palmer) & Doppler sign', () => {
   const p = computeRadarProbe({ probeX: -0.22, probeY: -0.18, stormIntensityDbz: 58, dopplerMode: true, stormSpeedMs: 15, stormDirDeg: 135 });
   assert.ok(p.dbz >= 50);
   assert.ok(p.rainRateMmHr >= 45);
+
+  // Advection test: static at t=0, shifts strictly East (+cx) for stormDirDeg=90 when playing
+  const base0 = getRadarStormCells(52, { radarTimeSec: 0, stormSpeedMs: 15, stormDirDeg: 90 });
+  assert.equal(base0[0].cx, -0.22);
+  assert.equal(base0[0].cy, -0.18);
+  const moved5 = getRadarStormCells(52, { radarTimeSec: 5, stormSpeedMs: 15, stormDirDeg: 90 });
+  assert.ok(moved5[0].cx > base0[0].cx + 0.5, 'Storm cell must advect East (+cx) when stormDirDeg=90');
+  assert.ok(Math.abs(moved5[0].cy - base0[0].cy) < 1e-6, 'Pure East advection must keep cy constant');
+  const pAfter = computeRadarProbe({ probeX: -0.22, probeY: -0.18, stormIntensityDbz: 58, radarTimeSec: 5, stormSpeedMs: 15, stormDirDeg: 90 });
+  assert.ok(pAfter.dbz < p.dbz - 20, 'Probe dBZ must drop dynamically after storm core drifts away');
 });
 
 test('Mode 1: Satellite VIS dark at night vs IR bright on cold Cb day & night + WV moisture', () => {
@@ -270,7 +280,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v8/);
+  assert.match(sw, /meteorological-info-v9/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
