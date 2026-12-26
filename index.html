@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=10">
+  <link rel="stylesheet" href="./styles/main.css?v=11">
 </head>
 
 <body class="mi-stage-view">
@@ -152,11 +152,11 @@
             </label>
             <div class="mi-field">
               <div class="mi-field-head"><label for="slStormSpeed">ความเร็วลมกลุ่มฝน</label><span class="mi-val" id="slStormSpeedVal">12 m/s</span></div>
-              <input type="range" id="slStormSpeed" min="0" max="30" step="1" value="12" disabled>
+              <input type="range" id="slStormSpeed" min="0" max="30" step="1" value="12">
             </div>
             <div class="mi-field">
               <div class="mi-field-head"><label for="slStormDir">ทิศทางการเคลื่อน</label><span class="mi-val" id="slStormDirVal">45°</span></div>
-              <input type="range" id="slStormDir" min="0" max="355" step="5" value="45" disabled>
+              <input type="range" id="slStormDir" min="0" max="355" step="5" value="45">
             </div>
           </div>
 
@@ -164,10 +164,11 @@
           <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="1B" hidden>
             <h3 class="mi-card-title">ดาวเทียมอุตุนิยมวิทยา</h3>
             <div class="mi-seg">
-              <button type="button" class="mi-seg-btn" data-sat-ch="vis">VIS</button>
-              <button type="button" class="mi-seg-btn is-active" data-sat-ch="ir">IR</button>
-              <button type="button" class="mi-seg-btn" data-sat-ch="wv">WV</button>
+              <button type="button" class="mi-seg-btn" data-sat-ch="vis" data-tooltip="อาศัยแสงอาทิตย์สะท้อนจากเมฆ — ใช้งานไม่ได้ในเวลากลางคืน">VIS แสงสะท้อน</button>
+              <button type="button" class="mi-seg-btn is-active" data-sat-ch="ir" data-tooltip="วัดอุณหภูมิยอดเมฆด้วยอินฟราเรด — มองเห็นพายุได้ทั้งกลางวันและกลางคืน">IR ความร้อน</button>
+              <button type="button" class="mi-seg-btn" data-sat-ch="wv" data-tooltip="ตรวจวัดความชื้นและกระแสไอน้ำในบรรยากาศชั้นกลาง–บน">WV ไอน้ำ</button>
             </div>
+            <button type="button" class="mi-seg-btn" id="btnSatStorm2am" style="width:100%;margin:4px 0 6px;" data-tooltip="จำลองพายุไต้ฝุ่นเข้าฝั่งตอน 02:00 น. เพื่อทดสอบช่วงคลื่นที่มองเห็นได้">พายุเข้า 02:00 น.</button>
             <label class="mi-switch-row" for="chkDaytime">
               <span>เวลากลางวัน (มีแสงอาทิตย์)</span>
               <input type="checkbox" id="chkDaytime" checked>
@@ -247,11 +248,11 @@
           <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="3A" hidden>
             <h3 class="mi-card-title">มวลอากาศ &amp; แหล่งกำเนิด</h3>
             <div class="mi-seg">
-              <button type="button" class="mi-seg-btn" data-airmass="cA">cA</button>
-              <button type="button" class="mi-seg-btn is-active" data-airmass="cP">cP</button>
-              <button type="button" class="mi-seg-btn" data-airmass="mP">mP</button>
-              <button type="button" class="mi-seg-btn" data-airmass="mT">mT</button>
-              <button type="button" class="mi-seg-btn" data-airmass="cT">cT</button>
+              <button type="button" class="mi-seg-btn" data-airmass="cA" data-tooltip="มวลอากาศอาร์กติก: เย็นจัดและแห้งมาก ก่อตัวใกล้ขั้วโลกเหนือ">cA อาร์กติก</button>
+              <button type="button" class="mi-seg-btn is-active" data-airmass="cP" data-tooltip="มวลอากาศขั้วโลกภาคพื้นทวีป: หนาวเย็นและแห้งจากไซบีเรีย/จีน">cP หนาวแห้ง</button>
+              <button type="button" class="mi-seg-btn" data-airmass="mP" data-tooltip="มวลอากาศขั้วโลกภาคพื้นสมุทร: เย็นและชื้นจากมหาสมุทรละติจูดสูง">mP เย็นชื้น</button>
+              <button type="button" class="mi-seg-btn" data-airmass="mT" data-tooltip="มวลอากาศเขตร้อนภาคพื้นสมุทร: อุ่นชื้นจากทะเลจีนใต้/อันดามัน">mT อุ่นชื้น</button>
+              <button type="button" class="mi-seg-btn" data-airmass="cT" data-tooltip="มวลอากาศเขตร้อนภาคพื้นทวีป: ร้อนจัดและแห้งจากทะเลทราย/แผ่นดิน">cT ร้อนแห้ง</button>
             </div>
             <div class="mi-field">
               <label for="selTerrainPath" class="mi-field-head">เส้นทางปรับเปลี่ยนสมบัติ</label>
@@ -489,7 +490,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initMeteoInfoApp } from './js/app.js?v=10';
+    import { initMeteoInfoApp } from './js/app.js?v=11';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

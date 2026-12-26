@@ -393,8 +393,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
   function syncDependentStates() {
     const dis = (id, off) => { const el = document.getElementById(id); if (el) el.disabled = Boolean(off); };
-    dis('slStormSpeed', !state.dopplerMode);
-    dis('slStormDir', !state.dopplerMode);
+    dis('slStormSpeed', false);
+    dis('slStormDir', false);
     dis('slUpperMoist', state.satChannel !== 'wv');
     document.querySelectorAll('[data-iso-step]').forEach((el) => {
       el.disabled = !state.showIsobars;
@@ -416,7 +416,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         + sld('stormDirDeg', 'ทิศเคลื่อน', 0, 355, 5, state.stormDirDeg, `${state.stormDirDeg}°`)
         + `<div class="mi-quick-row">${chip('data-mqq-doppler', '1', state.dopplerMode, 'โหมดดอปเพลอร์')}</div>`;
     } else if (sv === '1B') {
-      html = `<div class="mi-quick-row">${chip('data-mqq-sat', 'vis', state.satChannel === 'vis', 'VIS')}${chip('data-mqq-sat', 'ir', state.satChannel === 'ir', 'IR')}${chip('data-mqq-sat', 'wv', state.satChannel === 'wv', 'WV')}${chip('data-mqq-day', '1', state.isDaytime, state.isDaytime ? 'กลางวัน' : 'กลางคืน')}</div>`;
+      html = `<div class="mi-quick-row">${chip('data-mqq-sat', 'vis', state.satChannel === 'vis', 'VIS แสง')}${chip('data-mqq-sat', 'ir', state.satChannel === 'ir', 'IR ร้อน')}${chip('data-mqq-sat', 'wv', state.satChannel === 'wv', 'WV ไอน้ำ')}</div>`
+        + `<div class="mi-quick-row">${chip('data-mqq-day', '1', state.isDaytime, state.isDaytime ? 'กลางวัน' : 'กลางคืน')}${chip('data-mqq-storm2am', '1', !state.isDaytime && state.satChannel === 'vis', 'พายุเข้า 02:00 น.')}</div>`;
     } else if (sv === '2A') {
       html = sld('pressureHpa', 'ความกด', 980, 1030, 0.5, state.pressureHpa, `${Number(state.pressureHpa).toFixed(1)} hPa`)
         + sld('windKt', 'ความเร็วลม', 0, 75, 5, state.windKt, `${state.windKt} kt`)
@@ -424,7 +425,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     } else if (sv === '2B') {
       html = `<div class="mi-quick-row">${chip('data-mqq-net', 'winter-high', state.networkPreset === 'winter-high', 'ฤดูหนาว (H)')}${chip('data-mqq-net', 'monsoon-low', state.networkPreset === 'monsoon-low', 'มรสุม (L)')}${chip('data-mqq-iso', '1', state.showIsobars, 'ไอโซบาร์')}</div>`;
     } else if (sv === '3A') {
-      html = `<div class="mi-quick-row">${['cA', 'cP', 'mP', 'mT', 'cT'].map((k) => chip('data-mqq-am', k, state.selectedAirMass === k, k)).join('')}</div>`
+      const amLbl = { cA: 'cA อาร์กติก', cP: 'cP หนาวแห้ง', mP: 'mP เย็นชื้น', mT: 'mT อุ่นชื้น', cT: 'cT ร้อนแห้ง' };
+      html = `<div class="mi-quick-row">${['cA', 'cP', 'mP', 'mT', 'cT'].map((k) => chip('data-mqq-am', k, state.selectedAirMass === k, amLbl[k])).join('')}</div>`
         + `<div class="mi-quick-row">${chip('data-mqq-terr', 'land', state.airMassTerrain === 'land', 'ผ่านแผ่นดิน')}${chip('data-mqq-terr', 'sea', state.airMassTerrain === 'sea', 'ผ่านทะเล')}${chip('data-mqq-terr', 'mountain', state.airMassTerrain === 'mountain', 'ข้ามเทือกเขา')}</div>`;
     } else if (sv === '3B') {
       html = `<div class="mi-quick-row">${chip('data-mqq-front', 'cold', state.frontType === 'cold', 'เย็น')}${chip('data-mqq-front', 'warm', state.frontType === 'warm', 'อุ่น')}${chip('data-mqq-front', 'stationary', state.frontType === 'stationary', 'คงที่')}${chip('data-mqq-front', 'occluded', state.frontType === 'occluded', 'รวม')}</div>`
@@ -461,6 +463,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     bindBtn('[data-mqq-doppler]', () => { state.dopplerMode = !state.dopplerMode; });
     bindBtn('[data-mqq-sat]', (b) => { state.satChannel = b.getAttribute('data-mqq-sat'); });
     bindBtn('[data-mqq-day]', () => { state.isDaytime = !state.isDaytime; });
+    bindBtn('[data-mqq-storm2am]', () => { state.satChannel = 'vis'; state.isDaytime = false; state.satNightStormHint = true; });
     bindBtn('[data-mqq-net]', (b) => { state.networkPreset = b.getAttribute('data-mqq-net'); });
     bindBtn('[data-mqq-iso]', () => { state.showIsobars = !state.showIsobars; });
     bindBtn('[data-mqq-am]', (b) => { state.selectedAirMass = b.getAttribute('data-mqq-am'); });
@@ -637,6 +640,13 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   onRange('slStormSpeed', 'stormSpeedMs', (v) => `${v} m/s`);
   onRange('slStormDir', 'stormDirDeg', (v) => `${v}°`);
   onChk('chkDaytime', 'isDaytime');
+  document.getElementById('btnSatStorm2am')?.addEventListener('click', () => {
+    state.satChannel = 'vis';
+    state.isDaytime = false;
+    state.satNightStormHint = true;
+    syncControlsFromState();
+    drawCurrent();
+  });
   onRange('slUpperMoist', 'upperMoisturePct', (v) => `${v}%`);
   document.querySelectorAll('[data-sat-ch]').forEach((b) => {
     b.addEventListener('click', () => {

@@ -94,11 +94,14 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
   }
 
   // Organic multi-lobe FBM storm echo cells (dBZ reflectivity OR Doppler velocity colors)
+  const stormSpdMs = Math.max(0, Math.min(35, Number(state.stormSpeedMs ?? 12)));
+  const windRadDopp = (((Number(state.stormDirDeg ?? 45)) - 90) * Math.PI) / 180;
   for (let ci = 0; ci < cells.length; ci += 1) {
     const c = cells[ci];
     const sx = cx + c.cx * r;
     const sy = cy + c.cy * r;
-    const sr = c.rOuter * r;
+    const dbzFactor = Math.max(0.55, Math.min(1.15, 0.55 + ((c.peakDbz - 15) / 53) * 0.60));
+    const sr = c.rOuter * r * dbzFactor;
     const lobes = 4;
     for (let lb = 0; lb < lobes; lb += 1) {
       const ang = halton(ci * 7 + lb + 1, 2) * Math.PI * 2;
@@ -109,19 +112,28 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
       const grad = ctx.createRadialGradient(lx, ly, lr * 0.06, lx, ly, lr);
       if (state.dopplerMode) {
         const radToCell = Math.atan2(c.cy, c.cx);
-        const windRad = (((Number(state.stormDirDeg ?? 45)) - 90) * Math.PI) / 180;
-        const radialDot = Math.cos(windRad - radToCell);
-        if (Math.abs(radialDot) < 0.16) {
-          grad.addColorStop(0, 'rgba(148, 163, 184, 0.56)');
-          grad.addColorStop(0.6, 'rgba(100, 116, 139, 0.28)');
+        const radialDot = Math.cos(windRadDopp - radToCell);
+        const vr = stormSpdMs * radialDot;
+        const absVr = Math.abs(vr);
+        const vFrac = Math.min(1, absVr / 16);
+        const echoAlpha = Math.max(0.45, Math.min(1.0, dbzFactor));
+        if (absVr < 1.5) {
+          const a0 = (0.42 * echoAlpha).toFixed(2);
+          const a1 = (0.20 * echoAlpha).toFixed(2);
+          grad.addColorStop(0, `rgba(148, 163, 184, ${a0})`);
+          grad.addColorStop(0.6, `rgba(100, 116, 139, ${a1})`);
           grad.addColorStop(1, 'rgba(0,0,0,0)');
-        } else if (radialDot < 0) {
-          grad.addColorStop(0, 'rgba(6, 182, 212, 0.72)');
-          grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.44)');
+        } else if (vr < 0) {
+          const a0 = ((0.30 + 0.52 * vFrac) * echoAlpha).toFixed(2);
+          const a1 = ((0.16 + 0.30 * vFrac) * echoAlpha).toFixed(2);
+          grad.addColorStop(0, `rgba(6, 182, 212, ${a0})`);
+          grad.addColorStop(0.55, `rgba(16, 185, 129, ${a1})`);
           grad.addColorStop(1, 'rgba(0,0,0,0)');
         } else {
-          grad.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
-          grad.addColorStop(0.55, 'rgba(245, 158, 11, 0.42)');
+          const a0 = ((0.30 + 0.52 * vFrac) * echoAlpha).toFixed(2);
+          const a1 = ((0.16 + 0.30 * vFrac) * echoAlpha).toFixed(2);
+          grad.addColorStop(0, `rgba(239, 68, 68, ${a0})`);
+          grad.addColorStop(0.55, `rgba(245, 158, 11, ${a1})`);
           grad.addColorStop(1, 'rgba(0,0,0,0)');
         }
       } else if (c.peakDbz >= 55) {
@@ -219,7 +231,7 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
   ctx.restore();
 
   const queue = [
-    { text: state.dopplerMode ? 'โหมดดอปเพลอร์ (ฟ้า=เข้าหา, แดง=ออก)' : 'เรดาร์ตรวจอากาศ dBZ (แตะเลือกจุดตรวจ)', sx: cx, sy: cy - r - 12, priority: 1, opts: { fontSize: narrow ? 10 : 11, tier: 'primary' } },
+    { text: state.dopplerMode ? 'โหมดดอปเพลอร์: สี=ความเร็วลม (ฟ้า=เข้าหา, เทา≈0, แดง=ออก)' : 'เรดาร์ตรวจอากาศ dBZ (แตะเลือกจุดตรวจ)', sx: cx, sy: cy - r - 12, priority: 1, opts: { fontSize: narrow ? 9.5 : 10.5, tier: 'primary' } },
     { text: `${probe.dbz} dBZ • ${probe.rainRateMmHr} mm/hr • ${probe.severityTh}`, sx: cx, sy: cy + r + 15, priority: 1, opts: { fontSize: narrow ? 10 : 11, tier: 'primary' } }
   ];
 
@@ -383,6 +395,25 @@ function render1BSatellite(ctx, stageRect, state, opts) {
   if (!narrow && state.layers?.showSecondaryLabels !== false) {
     drawCleanLabel(ctx, 'มุมมองดาวเทียม', x + padX + 4, satTop - 10, stageRect, { isDark, fontSize: 9.5, tier: 'secondary', align: 'left' });
     drawCleanLabel(ctx, 'ภาคตัดขวางบรรยากาศ', x + padX + 4, atmoTop - 10, stageRect, { isDark, fontSize: 9.5, tier: 'secondary', align: 'left' });
+  }
+  if (!sat.isDaytime && sat.channel === 'vis') {
+    queue.push({
+      text: narrow
+        ? '02:00 น. VIS มืดสนิท! สลับไป IR ความร้อน'
+        : '02:00 น. ช่อง VIS มืดสนิท! ลองกดสลับไปช่อง "IR ความร้อน" เพื่อเห็นยอดเมฆพายุ',
+      sx: x + w * 0.5,
+      sy: satTop + 18,
+      priority: 1,
+      opts: { color: '#fde047', haloColor: 'rgba(6, 11, 25, 0.94)', fontSize: narrow ? 9.5 : 10.5, weight: '700', tier: 'primary' }
+    });
+  } else if (!sat.isDaytime && sat.channel === 'ir' && state.satNightStormHint) {
+    queue.push({
+      text: 'IR เห็นยอดเมฆพายุเย็นจัด (-62°C) สว่างจ้าแม้ตอนตี 2!',
+      sx: x + w * 0.5,
+      sy: satBot + 24,
+      priority: 2,
+      opts: { color: isDark ? '#6ee7b7' : '#047857', fontSize: narrow ? 9.2 : 10.5, weight: '700', tier: 'primary' }
+    });
   }
   flushCleanLabels(ctx, queue, { minX: x + 6, maxX: x + w - 6, minY: y + 2, maxY: y + h - 2 }, { isDark, palette: pal, minGap: 4, dropSecondary: false });
   return { sat, droppedLabels: 0, pillRects: 0 };
