@@ -4,21 +4,31 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=4';
-import { LAB_MISSIONS, evaluateMission } from './core/missions.js?v=4';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=4';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=4';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=4';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=4';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=4';
-import { renderLiveCharts } from './render/charts.js?v=4';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=20';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=20';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=20';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=20';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=20';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=20';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=20';
+import { renderLiveCharts } from './render/charts.js?v=20';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
 
 const TIP_KEY = 'mi_tip_dismissed_v3';
 const MISSIONS_DONE_KEY = 'mi_missions_done_v3';
+const SHOW_ALL_PARAMS_KEY = 'mi_show_all_params_v1';
 const SPEEDS = [0.5, 1, 2];
+
+const ADVANCED_KEYS_BY_SUBVIEW = {
+  '1A': ['stormSpeedMs', 'stormDirDeg'],
+  '1B': ['upperMoisturePct'],
+  '2A': ['windDirDeg', 'pressureTendency', 'weatherCode', 'tempC', 'dewPointC'],
+  '2B': ['isobarInterval'],
+  '4A': ['isobarInterval'],
+  '4B': ['cycloneWindKt']
+};
 
 const SUB_VIEWS = {
   mode1: [
@@ -46,8 +56,7 @@ const DEFAULT_STATE = {
   mode3SubView: '3A',
   mode4SubView: '4A',
   stormIntensityDbz: 52,
-  probeX: -0.22,
-  probeY: -0.18,
+  probeX: 0.28, probeY: 0.24,
   dopplerMode: false,
   stormSpeedMs: 12,
   stormDirDeg: 45,
@@ -111,6 +120,11 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   let lastDtSec = 0;
 
   let activeMissionId = null;
+  let missionAttemptCount = 0;
+  let missionHintViewed = false;
+  let missionSolveRevealed = false;
+  let showAllParams = false;
+  try { showAllParams = localStorage.getItem(SHOW_ALL_PARAMS_KEY) === '1'; } catch { /* ignore */ }
   let completedMissions = new Set();
   try {
     const raw = JSON.parse(localStorage.getItem(MISSIONS_DONE_KEY) || '[]');
@@ -240,6 +254,53 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     if (b) b.textContent = sum.bodyTh;
   }
 
+  function syncShowAllParams(persist = false) {
+    const chk = document.getElementById('chkShowAllParams');
+    if (chk) chk.checked = showAllParams;
+    if (persist) {
+      try { localStorage.setItem(SHOW_ALL_PARAMS_KEY, showAllParams ? '1' : '0'); } catch { /* ignore */ }
+    }
+    document.querySelectorAll('.mi-advanced-details').forEach((det) => { if (showAllParams) det.open = true; });
+  }
+
+  function syncAdvancedIndicators() {
+    document.querySelectorAll('.mi-advanced-details[data-adv-subview]').forEach((det) => {
+      const sv = det.getAttribute('data-adv-subview');
+      const keys = ADVANCED_KEYS_BY_SUBVIEW[sv] || [];
+      let modified = 0;
+      for (const k of keys) if (state[k] !== DEFAULT_STATE[k]) modified += 1;
+      const badge = det.querySelector('.mi-adv-badge');
+      if (badge) {
+        if (modified > 0) { badge.hidden = false; badge.textContent = `ปรับแล้ว ${modified}`; }
+        else { badge.hidden = true; badge.textContent = ''; }
+      }
+    });
+  }
+
+  function autoExpandAdvancedForPatch(subview, patch) {
+    if (!patch) return;
+    document.querySelectorAll('.mi-advanced-details[data-adv-subview]').forEach((det) => {
+      const raw = det.getAttribute('data-adv-subview') || '';
+      if (subview && !raw.split(',').includes(subview)) return;
+      const keys = ADVANCED_KEYS_BY_SUBVIEW[raw] || [];
+      if (keys.some((k) => Object.prototype.hasOwnProperty.call(patch, k))) det.open = true;
+    });
+  }
+
+  function recordMissionAttempt() {
+    if (!activeMissionId) return;
+    missionAttemptCount += 1;
+    syncMissionSolveButton();
+  }
+
+  function syncMissionSolveButton() {
+    const btn = document.getElementById('miMissionSolveBtn');
+    if (!btn) return;
+    const unlocked = canUnlockMissionSolve({ attempts: missionAttemptCount, hintViewed: missionHintViewed });
+    btn.disabled = !unlocked;
+    btn.title = unlocked ? 'ตั้งค่าเฉลยพร้อมคำอธิบาย' : 'ลองปรับตัวแปรอย่างน้อย 1 ครั้ง หรือกดดูคำใบ้ก่อน';
+  }
+
   function updateMissionHud() {
     if (!missionHud) return;
     if (!activeMissionId) {
@@ -253,8 +314,14 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     if (!ev) return;
     document.getElementById('miMissionHudTitle').textContent = ev.mission.titleTh;
     document.getElementById('miMissionHudGoal').textContent = ev.mission.goalTh;
-    document.getElementById('miMissionHudBadge').textContent = `${ev.passedCount}/${ev.totalCount}`;
+    document.getElementById('miMissionHudBadge').textContent = `ขั้นตอนย่อย ${ev.passedCount}/${ev.totalCount}`;
     document.getElementById('miMissionHudChecks').innerHTML = ev.results.map((r) => `<li class="${r.pass ? 'is-pass' : ''}">${r.pass ? 'ผ่าน:' : 'รอ:'} ${r.label}</li>`).join('');
+    const explainEl = document.getElementById('miMissionHudExplain');
+    if (explainEl) {
+      if (missionSolveRevealed && ev.mission.solveExplanationTh) { explainEl.textContent = ev.mission.solveExplanationTh; explainEl.hidden = false; }
+      else explainEl.hidden = true;
+    }
+    syncMissionSolveButton();
     if (ev.completed && !completedMissions.has(activeMissionId)) {
       completedMissions.add(activeMissionId);
       saveMissions();
@@ -403,9 +470,16 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
   function renderQuickControls() {
     if (!quickWrap || !quickBar) return;
-    const allow = quickBarOpen && window.innerWidth < 1100 && window.innerHeight > 540 && state.activeMode !== 'charts';
+    const isMobile3Zone = window.innerWidth < 1024 && window.innerHeight > 540;
+    const allow = (isMobile3Zone || quickBarOpen) && window.innerWidth < 1100 && window.innerHeight > 540 && state.activeMode !== 'charts';
     quickWrap.hidden = !allow;
-    quickToggleBtn?.setAttribute('aria-expanded', String(Boolean(allow)));
+    if (quickToggleBtn) {
+      const expanded = isMobile3Zone
+        ? Boolean(document.getElementById('controlSidebar')?.classList.contains('is-open'))
+        : Boolean(allow);
+      quickToggleBtn.setAttribute('aria-expanded', String(expanded));
+      quickToggleBtn.classList.toggle('is-active', expanded);
+    }
     if (!allow) return;
     const sv = currentSubViewKey();
     const chip = (attr, val, active, label) => `<button type="button" class="mi-quick-btn${active ? ' is-active' : ''}" ${attr}="${val}" aria-pressed="${Boolean(active)}">${label}</button>`;
@@ -416,7 +490,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         + sld('stormDirDeg', 'ทิศเคลื่อน', 0, 355, 5, state.stormDirDeg, `${state.stormDirDeg}°`)
         + `<div class="mi-quick-row">${chip('data-mqq-doppler', '1', state.dopplerMode, 'โหมดดอปเพลอร์')}</div>`;
     } else if (sv === '1B') {
-      html = `<div class="mi-quick-row">${chip('data-mqq-sat', 'vis', state.satChannel === 'vis', 'VIS แสง')}${chip('data-mqq-sat', 'ir', state.satChannel === 'ir', 'IR ร้อน')}${chip('data-mqq-sat', 'wv', state.satChannel === 'wv', 'WV ไอน้ำ')}</div>`
+      html = `<div class="mi-quick-row">${chip('data-mqq-sat', 'vis', state.satChannel === 'vis', 'VIS แสง')}${chip('data-mqq-sat', 'ir', state.satChannel === 'ir', 'IR อินฟราเรด')}${chip('data-mqq-sat', 'wv', state.satChannel === 'wv', 'WV ไอน้ำ')}</div>`
         + `<div class="mi-quick-row">${chip('data-mqq-day', '1', state.isDaytime, state.isDaytime ? 'กลางวัน' : 'กลางคืน')}${chip('data-mqq-storm2am', '1', !state.isDaytime && state.satChannel === 'vis', 'พายุเข้า 02:00 น.')}</div>`;
     } else if (sv === '2A') {
       html = sld('pressureHpa', 'ความกด', 980, 1030, 0.5, state.pressureHpa, `${Number(state.pressureHpa).toFixed(1)} hPa`)
@@ -435,7 +509,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       html = `<div class="mi-quick-row">${chip('data-mqq-season', 'winter-high', state.synopticSeason === 'winter-high', 'ฤดูหนาว')}${chip('data-mqq-season', 'summer-storm', state.synopticSeason === 'summer-storm', 'ฤดูร้อน')}${chip('data-mqq-season', 'monsoon-trough', state.synopticSeason === 'monsoon-trough', 'ฤดูฝน')}${chip('data-mqq-season', 'late-rain-south', state.synopticSeason === 'late-rain-south', 'ฝนใต้')}</div>`;
     } else if (sv === '4B') {
       html = sld('cycloneSstC', 'SST น้ำทะเล', 24, 32, 0.5, state.cycloneSstC, `${Number(state.cycloneSstC).toFixed(1)}°C`)
-        + sld('cycloneLandfallPct', 'ระยะขึ้นฝั่ง', 0, 100, 5, state.cycloneLandfallPct, `${state.cycloneLandfallPct}%`)
+        + sld('cycloneLandfallPct', 'ระยะเข้าใกล้ฝั่ง', 0, 100, 5, state.cycloneLandfallPct, `${state.cycloneLandfallPct}%`)
         + sld('cycloneWindKt', 'ลมตั้งต้น', 20, 110, 5, state.cycloneWindKt, `${state.cycloneWindKt} kt`);
     }
     quickBar.innerHTML = html;
@@ -472,12 +546,41 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     bindBtn('[data-mqq-season]', (b) => { state.synopticSeason = b.getAttribute('data-mqq-season'); });
   }
 
+  const openBottomSheetForParams = () => {
+    const sb = document.getElementById('controlSidebar');
+    if (!sb) return;
+    if (!sb.classList.contains('is-open')) document.getElementById('ggSidebarToggleBtn')?.click();
+    document.querySelector('.mi-sb-tab[data-sb-tab="params"]')?.click();
+    quickToggleBtn?.setAttribute('aria-expanded', 'true');
+    quickToggleBtn?.classList.add('is-active');
+  };
+
   quickToggleBtn?.addEventListener('click', () => {
+    if (window.innerWidth < 1024 && window.innerHeight > 540) {
+      const sb = document.getElementById('controlSidebar');
+      if (sb?.classList.contains('is-open')) {
+        document.getElementById('ggSidebarCloseBtn')?.click();
+        quickToggleBtn.setAttribute('aria-expanded', 'false');
+        quickToggleBtn.classList.remove('is-active');
+      } else {
+        openBottomSheetForParams();
+      }
+      return;
+    }
     quickBarOpen = !quickBarOpen;
     dismissTip();
     renderQuickControls();
     invalidateMetrics();
     drawCurrent();
+  });
+  document.getElementById('miChartsSheetBtn')?.addEventListener('click', openBottomSheetForParams);
+  document.getElementById('ggSidebarCloseBtn')?.addEventListener('click', () => {
+    quickToggleBtn?.setAttribute('aria-expanded', 'false');
+    quickToggleBtn?.classList.remove('is-active');
+  });
+  document.getElementById('chkShowAllParams')?.addEventListener('change', (e) => {
+    showAllParams = e.target.checked;
+    syncShowAllParams(true);
   });
 
   function syncControlsFromState(opts = {}) {
@@ -494,7 +597,17 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     setVal('slStormSpeed', state.stormSpeedMs, 'slStormSpeedVal', `${state.stormSpeedMs} m/s`);
     setVal('slStormDir', state.stormDirDeg, 'slStormDirVal', `${state.stormDirDeg}°`);
 
-    document.querySelectorAll('[data-sat-ch]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-sat-ch') === state.satChannel));
+    document.querySelectorAll('[data-sat-ch]').forEach((b) => {
+      const act = b.getAttribute('data-sat-ch') === state.satChannel;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', String(act));
+    });
+    const storm2amBtn = document.getElementById('btnSatStorm2am');
+    if (storm2amBtn) {
+      const s2Act = !state.isDaytime && state.satChannel === 'vis' && Boolean(state.satNightStormHint);
+      storm2amBtn.classList.toggle('is-active', s2Act);
+      storm2amBtn.setAttribute('aria-pressed', String(s2Act));
+    }
     setChk('chkDaytime', state.isDaytime);
     setVal('slUpperMoist', state.upperMoisturePct, 'slUpperMoistVal', `${state.upperMoisturePct}%`);
 
@@ -509,12 +622,24 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     const selTend = document.getElementById('selTendency'); if (selTend) selTend.value = state.pressureTendency;
     const selWx = document.getElementById('selWeather'); if (selWx) selWx.value = state.weatherCode;
 
-    document.querySelectorAll('[data-net-preset]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-net-preset') === state.networkPreset));
+    document.querySelectorAll('[data-net-preset]').forEach((b) => {
+      const act = b.getAttribute('data-net-preset') === state.networkPreset;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', String(act));
+    });
     setChk('chkShowIsobars', state.showIsobars);
     setChk('chkShowIsobars4', state.showIsobars);
-    document.querySelectorAll('[data-iso-step]').forEach((b) => b.classList.toggle('is-active', Number(b.getAttribute('data-iso-step')) === state.isobarInterval));
+    document.querySelectorAll('[data-iso-step]').forEach((b) => {
+      const act = Number(b.getAttribute('data-iso-step')) === state.isobarInterval;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', String(act));
+    });
 
-    document.querySelectorAll('[data-airmass]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-airmass') === state.selectedAirMass));
+    document.querySelectorAll('[data-airmass]').forEach((b) => {
+      const act = b.getAttribute('data-airmass') === state.selectedAirMass;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', String(act));
+    });
     const selTerr = document.getElementById('selTerrainPath'); if (selTerr) selTerr.value = state.airMassTerrain;
     const selFront = document.getElementById('selFront'); if (selFront) selFront.value = state.frontType;
     setVal('slFrontPos', Math.round(state.frontPosNorm * 100), 'slFrontPosVal', `${Math.round(state.frontPosNorm * 100)}%`);
@@ -526,13 +651,15 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
     document.querySelectorAll('[data-layer-sync]').forEach((el) => { el.checked = Boolean(state.layers[el.getAttribute('data-layer-sync')]); });
     syncDependentStates();
-    if (!opts.skipQuick && quickBarOpen && !quickBar?.contains(document.activeElement)) {
+    syncAdvancedIndicators();
+    if (!opts.skipQuick && (quickBarOpen || (window.innerWidth < 1024 && window.innerHeight > 540)) && !quickBar?.contains(document.activeElement)) {
       renderQuickControls();
     }
   }
 
   function setMode(mode) {
     state.activeMode = mode;
+    document.body.classList.toggle('mi-stage-view', mode !== 'charts');
     document.querySelectorAll('[role="tab"][data-mode]').forEach((btn) => {
       btn.setAttribute('aria-selected', String(btn.getAttribute('data-mode') === mode));
     });
@@ -561,7 +688,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   }
 
   function renderDiscoverLists() {
-    document.getElementById('miMissionProgress').textContent = `ผ่านแล้ว ${completedMissions.size}/${LAB_MISSIONS.length} ภารกิจ`;
+    document.getElementById('miMissionProgress').textContent = `ภารกิจสำเร็จ ${completedMissions.size}/${LAB_MISSIONS.length}`;
     const mList = document.getElementById('miMissionList');
     mList.innerHTML = LAB_MISSIONS.map((m) => `
       <button type="button" class="mi-mission-btn${completedMissions.has(m.id) ? ' is-done' : ''}" data-mission="${m.id}">
@@ -571,8 +698,14 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     mList.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeMissionId = btn.getAttribute('data-mission');
+        missionAttemptCount = 0;
+        missionHintViewed = false;
+        missionSolveRevealed = false;
         const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
         document.getElementById('miMissionHudHint').hidden = true;
+        const exEl = document.getElementById('miMissionHudExplain');
+        if (exEl) exEl.hidden = true;
+        if (m?.solvePatch) autoExpandAdvancedForPatch(m.solvePatch.mode1SubView || m.solvePatch.mode2SubView || m.solvePatch.mode3SubView || m.solvePatch.mode4SubView, m.solvePatch);
         if (m?.solvePatch && ('probeX' in m.solvePatch || m.solvePatch.mode1SubView === '1A')) state.radarTimeSec = 0;
         if (state.activeMode === 'charts' && m?.solvePatch?.activeMode) setMode(m.solvePatch.activeMode);
         else updateMissionHud();
@@ -590,8 +723,10 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       btn.addEventListener('click', () => {
         const p = QUICK_SCENARIOS.find((x) => x.id === btn.getAttribute('data-preset'));
         if (!p) return;
+        recordMissionAttempt();
         state.radarTimeSec = 0;
         Object.assign(state, p.patch);
+        autoExpandAdvancedForPatch(p.subView, p.patch);
         syncControlsFromState();
         setMode(p.mode);
         collapseSidebarOnMobile();
@@ -619,11 +754,13 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('input', () => {
+      recordMissionAttempt();
       const raw = Number(el.value);
       state[key] = transform ? transform(raw) : raw;
       if (extra) extra(state[key]);
       const t = document.getElementById(`${id}Val`);
       if (t) t.textContent = fmt(raw);
+      syncAdvancedIndicators();
       drawCurrent();
     });
   };
@@ -838,15 +975,20 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('miMissionHintBtn')?.addEventListener('click', () => {
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
+    missionHintViewed = true;
     const h = document.getElementById('miMissionHudHint');
     h.textContent = ev.mission.hintTh;
     h.hidden = false;
+    syncMissionSolveButton();
   });
   document.getElementById('miMissionSolveBtn')?.addEventListener('click', () => {
+    if (!canUnlockMissionSolve({ attempts: missionAttemptCount, hintViewed: missionHintViewed })) return;
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
+    missionSolveRevealed = true;
     state.radarTimeSec = 0;
     Object.assign(state, ev.mission.solvePatch);
+    autoExpandAdvancedForPatch(ev.mission.solvePatch.mode1SubView || ev.mission.solvePatch.mode2SubView || ev.mission.solvePatch.mode3SubView || ev.mission.solvePatch.mode4SubView, ev.mission.solvePatch);
     syncControlsFromState();
     setMode(ev.mission.solvePatch.activeMode || state.activeMode);
   });
@@ -910,10 +1052,107 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Offline Glossary Popover (hover + click pin + keyboard focus/Escape + viewport clamp)
+  const termPop = document.getElementById('miTermPopover');
+  let activeTermBtn = null;
+  let termOpenedByHover = false;
+  const closeTermPop = () => {
+    if (!termPop || termPop.hidden) return;
+    termPop.hidden = true;
+    activeTermBtn?.setAttribute('aria-expanded', 'false');
+    activeTermBtn = null;
+    termOpenedByHover = false;
+  };
+  const showTermPop = (trigger, fromHover = false) => {
+    if (!termPop || !trigger) return;
+    const entry = GLOSSARY_TERMS[trigger.getAttribute('data-term')];
+    if (!entry) return;
+    if (activeTermBtn && activeTermBtn !== trigger) activeTermBtn.setAttribute('aria-expanded', 'false');
+    activeTermBtn = trigger;
+    termOpenedByHover = fromHover;
+    trigger.setAttribute('aria-expanded', 'true');
+    termPop.innerHTML = `<strong>${entry.term} — ${entry.titleTh}</strong><p>${entry.descTh}</p>`;
+    termPop.hidden = false;
+    const tr = trigger.getBoundingClientRect();
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 640;
+    const popW = Math.min(286, Math.max(200, vw - 24));
+    termPop.style.width = `${popW}px`;
+    const popH = Math.max(72, termPop.getBoundingClientRect().height || 96);
+    const left = Math.max(12, Math.min(vw - popW - 12, tr.left + tr.width * 0.5 - popW * 0.5));
+    let top = tr.bottom + 8;
+    if (top + popH > vh - 12) top = Math.max(12, tr.top - popH - 8);
+    termPop.style.left = `${Math.round(left)}px`;
+    termPop.style.top = `${Math.round(top)}px`;
+  };
+  document.querySelectorAll('[data-term]').forEach((btn) => {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showTermPop(btn, true); });
+    btn.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && termOpenedByHover) closeTermPop(); });
+    btn.addEventListener('focus', () => showTermPop(btn, true));
+    btn.addEventListener('blur', () => { if (termOpenedByHover) closeTermPop(); });
+    btn.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (activeTermBtn === btn && termPop && !termPop.hidden && !termOpenedByHover) closeTermPop();
+      else showTermPop(btn, false);
+    });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (termPop && !termPop.hidden && !termPop.contains(e.target) && !e.target?.closest?.('[data-term]')) closeTermPop();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTermPop(); });
+  window.addEventListener('scroll', () => { if (termOpenedByHover) closeTermPop(); }, true);
+  window.addEventListener('resize', closeTermPop);
+
+  // Mobile bottom-sheet swipe-down-to-close gesture
+  (function initSheetSwipe() {
+    const sb = document.getElementById('controlSidebar');
+    if (!sb) return;
+    const surface = sb.querySelector('.gg-aurora-surface');
+    const bodyEl = sb.querySelector('.gg-sidebar-body');
+    const mql = window.matchMedia?.('(max-width: 1023px) and (min-height: 541px)');
+    let tracking = false, dragging = false, sy = 0, sx = 0, st = 0, dyVal = 0;
+    const resetVis = () => { sb.classList.remove('is-dragging-sheet'); sb.style.removeProperty('--sheet-drag-y'); };
+    sb.addEventListener('touchstart', (e) => {
+      if (!mql?.matches || !sb.classList.contains('is-open') || e.touches.length !== 1) return;
+      const t = e.touches[0], tgt = e.target;
+      const inHead = tgt instanceof Element && !tgt.closest('button,a,input,select') && (tgt.closest('.gg-sidebar-header') || (surface && t.clientY <= surface.getBoundingClientRect().top + 28));
+      const inBodyTop = tgt instanceof Element && bodyEl?.contains(tgt) && bodyEl.scrollTop <= 0 && !tgt.closest('button,a,input,select,summary');
+      if (!inHead && !inBodyTop) return;
+      tracking = true; dragging = false; sx = t.clientX; sy = t.clientY; st = performance.now(); dyVal = 0;
+    }, { passive: true });
+    sb.addEventListener('touchmove', (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (!dragging) {
+        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        if (dy > 6 && dy > Math.abs(dx) * 1.15) { dragging = true; sb.classList.add('is-dragging-sheet'); }
+        else { tracking = false; return; }
+      }
+      dyVal = Math.max(0, dy);
+      sb.style.setProperty('--sheet-drag-y', `${dyVal.toFixed(1)}px`);
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    sb.addEventListener('touchend', () => {
+      if (!tracking) return;
+      const vy = dyVal / Math.max(16, performance.now() - st);
+      const shouldClose = dragging && (dyVal >= Math.min(84, (surface?.getBoundingClientRect().height || 360) * 0.24) || (dyVal >= 36 && vy >= 0.45));
+      tracking = false; dragging = false; dyVal = 0; resetVis();
+      if (shouldClose) document.getElementById('ggSidebarCloseBtn')?.click();
+    }, { passive: true });
+    sb.addEventListener('touchcancel', () => { tracking = false; dragging = false; dyVal = 0; resetVis(); }, { passive: true });
+  }());
+
+  document.body.classList.toggle('mi-stage-view', state.activeMode !== 'charts');
+  syncShowAllParams(false);
   renderSubViewBar();
   syncContextualSidebar();
   syncControlsFromState();
   renderDiscoverLists();
   drawCurrent();
   loadGeoData().then(() => drawCurrent()).catch(() => {});
+  document.fonts?.ready?.then(() => {
+    invalidateMetrics();
+    drawCurrent();
+  });
 }

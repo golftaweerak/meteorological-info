@@ -4,7 +4,7 @@
  * Strictly ZERO ctx.roundRect calls! Uses Halton Float32Array rain particles & Bezier clouds.
  */
 
-import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=4';
+import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=20';
 import {
   halton,
   getCleanLabelColors,
@@ -18,7 +18,7 @@ import {
   drawSoftLowCloud,
   drawSoftCirrus,
   getSoftCloudStamp
-} from './backdrop.js?v=4';
+} from './backdrop.js?v=20';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
 
 const RAIN_N = 32;
@@ -399,8 +399,8 @@ function render1BSatellite(ctx, stageRect, state, opts) {
   if (!sat.isDaytime && sat.channel === 'vis') {
     queue.push({
       text: narrow
-        ? '02:00 น. VIS มืดสนิท! สลับไป IR ความร้อน'
-        : '02:00 น. ช่อง VIS มืดสนิท! ลองกดสลับไปช่อง "IR ความร้อน" เพื่อเห็นยอดเมฆพายุ',
+        ? '02:00 น. VIS มืดสนิท! สลับไป IR อินฟราเรด'
+        : '02:00 น. ช่อง VIS มืดสนิท! ลองกดสลับไปช่อง "IR อินฟราเรด" เพื่อเห็นยอดเมฆพายุ',
       sx: x + w * 0.5,
       sy: satTop + 18,
       priority: 1,

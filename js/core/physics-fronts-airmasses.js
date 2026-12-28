@@ -69,7 +69,7 @@ export const AIR_MASSES = [
     id: 'cT', code: 'cT',
     nameTh: 'เขตร้อนภาคพื้นทวีป',
     originTh: 'ทะเลทรายตะวันตก / อินเดียตะวันตกเฉียงเหนือ',
-    tempTh: 'ร้อนจัด', moistureTh: 'แห้งมาก', stabilityTh: 'ไม่เสถียรต่ำ',
+    tempTh: 'ร้อนจัด', moistureTh: 'แห้งมาก', stabilityTh: 'ไม่เสถียรใกล้ผิวพื้น',
     tempBaseC: 38, rhBasePct: 20,
     color: '#d97706',
     thaiRelevance: 'low',
@@ -154,7 +154,7 @@ export const FRONT_TYPES = {
     slopeLabelTh: 'ลาดเอียงน้อย (~1:200)',
     slopeRatio: 200,
     cloudSeqTh: 'Ci → Cs → As → Ns',
-    weatherTh: 'อากาศอุ่นไหลทับลาดเย็นช้าๆ เกิดเมฆเรียงชั้นและฝนปอยต่อเนื่องเป็นบริเวณกว้าง'
+    weatherTh: 'อากาศอุ่นไหลทับลาดเย็นช้าๆ เกิดเมฆเรียงชั้นและฝนปรอยต่อเนื่องเป็นบริเวณกว้าง'
   },
   stationary: {
     id: 'stationary',
@@ -268,8 +268,8 @@ export function computeFrontCrossSectionState(frontType = 'cold', rawPosNorm = 0
       windShiftTh = 'ลมตะวันออกเฉียงใต้ (SE)';
       cloudNowTh = 'Ci / Cs';
     } else if (h <= 1.2) {
-      stageTh = 'ฝนปอยต่อเนื่องก่อนแนวอุ่น';
-      weatherNowTh = 'ฝนตกปอยๆ นานเป็นบริเวณกว้าง';
+      stageTh = 'ฝนปรอยต่อเนื่องก่อนแนวอุ่น';
+      weatherNowTh = 'ฝนตกปรอยๆ นานเป็นบริเวณกว้าง';
       windShiftTh = 'ลมค่อยๆ หมุน SE → S';
       cloudNowTh = 'As / Ns ทึบ';
     } else {

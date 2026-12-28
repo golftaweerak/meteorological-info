@@ -89,7 +89,7 @@ export const WEATHER_SYMBOLS = [
   { id: 'clear', labelTh: 'ท้องฟ้าปลอดโปร่ง' },
   { id: 'haze', labelTh: 'ฟ้าหลัว' },
   { id: 'fog', labelTh: 'หมอก' },
-  { id: 'drizzle', labelTh: 'ฝนปอย' },
+  { id: 'drizzle', labelTh: 'ฝนปรอย' },
   { id: 'rain', labelTh: 'ฝนปานกลาง' },
   { id: 'thunderstorm', labelTh: 'พายุฝนฟ้าคะนอง' }
 ];

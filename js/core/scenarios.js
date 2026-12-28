@@ -3,10 +3,48 @@
  * Pure ES Module (zero DOM/Canvas imports). Covers 1A..4B.
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=4';
-import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=4';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=4';
-import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=4';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=20';
+import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=20';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=20';
+import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=20';
+
+export const GLOSSARY_TERMS = {
+  dBZ: {
+    term: 'dBZ',
+    titleTh: 'หน่วยค่าการสะท้อนเรดาร์',
+    descTh: 'เดซิเบลของปัจจัยการสะท้อนเรดาร์ (Z) ค่าสูงหมายถึงหยดฝนใหญ่หรือหนาแน่น เช่น 45–50 dBZ คือฝนหนัก และ > 55 dBZ มีโอกาสเกิดลูกเห็บ'
+  },
+  Isobar: {
+    term: 'Isobar (hPa)',
+    titleTh: 'เส้นความกดอากาศเท่า',
+    descTh: 'เส้นที่ลากเชื่อมจุดที่มีความกดอากาศระดับน้ำทะเลเท่ากัน มักเว้นช่วงทุก 2 หรือ 4 hPa เส้นชิดกันหมายถึงลมแรง'
+  },
+  StationModel: {
+    term: 'Station Model',
+    titleTh: 'สัญลักษณ์สถานีตรวจอากาศ',
+    descTh: 'แผนภาพมาตรฐานรอบวงกลมสถานี แสดงปริมาณเมฆ ทิศและกำลังลม (kt) อุณหภูมิ จุดน้ำค้าง สภาพอากาศ และรหัสความกด 3 หลัก (PPP)'
+  },
+  DewPoint: {
+    term: 'Dew Point (Td)',
+    titleTh: 'อุณหภูมิจุดน้ำค้าง',
+    descTh: 'อุณหภูมิที่อากาศต้องเย็นตัวลง (ที่ความดันคงที่) จนอิ่มตัวด้วยไอน้ำ (RH 100%) และเริ่มควบแน่นเป็นน้ำค้างหรือเมฆ'
+  },
+  ColdFront: {
+    term: 'Cold Front',
+    titleTh: 'แนวปะทะอากาศเย็น',
+    descTh: 'ขอบหน้าของมวลอากาศเย็นที่เคลื่อนเข้าเบียดอากาศอุ่นขึ้นอย่างชันและรวดเร็ว มักก่อเมฆ Cb ฝนฟ้าคะนอง และทำให้อุณหภูมิลดฮวบ'
+  },
+  WarmFront: {
+    term: 'Warm Front',
+    titleTh: 'แนวปะทะอากาศอุ่น',
+    descTh: 'ขอบหน้าของมวลอากาศอุ่นที่เลื่อนไต่ขึ้นเหนืออากาศเย็นด้วยความชันน้อย เกิดลำดับเมฆเรียงชั้น (Ci → Cs → As → Ns) และฝนตกต่อเนื่อง'
+  },
+  WVSatellite: {
+    term: 'WV Satellite',
+    titleTh: 'ภาพดาวเทียมช่วงไอน้ำ',
+    descTh: 'ช่วงคลื่นอินฟราเรดดูดกลืนไอน้ำ (~6.7 µm) ใช้ติดตามความชื้นและกระแสลมชั้นกลาง–บนแม้ยังไม่มีเมฆฝนก่อตัว'
+  }
+};
 
 export const QUICK_SCENARIOS = [
   {
@@ -66,7 +104,7 @@ export const QUICK_SCENARIOS = [
   {
     id: 'front-warm-seq', mode: 'mode3', subView: '3B',
     titleTh: 'ลำดับเมฆแนวปะทะอากาศอุ่น (Ci → Ns)',
-    descTh: 'ความชันน้อย ก่อเมฆเรียงชั้นและฝนปอยต่อเนื่องกว้างขวาง',
+    descTh: 'ความชันน้อย ก่อเมฆเรียงชั้นและฝนปรอยต่อเนื่องกว้างขวาง',
     patch: { activeMode: 'mode3', mode3SubView: '3B', frontType: 'warm', frontPosNorm: 0.44 }
   },
   {
@@ -147,7 +185,7 @@ export function computeDynamicMechanismSummary(state) {
     });
     return {
       titleTh: `${cy.code}: ${cy.nameTh} (${cy.maxWindKt} kt • ~${cy.centralPressureHpa} hPa)`,
-      bodyTh: `SST ${cy.sstC}°C • ขึ้นฝั่ง ${cy.landfallPct}% • ${cy.statusTh}`
+      bodyTh: `SST ${cy.sstC}°C • ${cy.onLand ? 'ขึ้นฝั่ง' : 'เข้าใกล้ฝั่ง'} ${cy.landfallPct}% • ${cy.statusTh}`
     };
   }
 

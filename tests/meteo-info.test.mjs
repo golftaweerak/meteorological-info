@@ -27,8 +27,8 @@ import {
   computeCycloneTrackState,
   computeCycloneCurve
 } from '../js/core/physics-synoptic-map.js';
-import { LAB_MISSIONS, evaluateMission } from '../js/core/missions.js';
-import { QUICK_SCENARIOS, getActiveParamSubview } from '../js/core/scenarios.js';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from '../js/core/missions.js';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview } from '../js/core/scenarios.js';
 import { renderMode1RemoteSensing } from '../js/render/mode1-remote-sensing.js';
 import { renderMode2StationModel } from '../js/render/mode2-station-model.js';
 import { renderMode3FrontsAndAirMasses } from '../js/render/mode3-fronts-airmasses.js';
@@ -280,7 +280,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v17/);
+  assert.match(sw, /meteorological-info-v20/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
@@ -324,4 +324,24 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   const appJs = fs.readFileSync(path.join(LAB_ROOT, 'js', 'app.js'), 'utf8');
   assert.match(appJs, /cancelAnimationFrame\s*\(/);
   assert.match(appJs, /visibilitychange/);
+});
+
+test('Golden UX (v19): Progressive Disclosure, Mission Solve Lock, Glossary Terms & Charts Sheet', () => {
+  const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
+  assert.match(html, /id="chkShowAllParams"/);
+  assert.match(html, /class="[^"]*\bmi-advanced-details\b/);
+  assert.match(html, /id="miTermPopover"/);
+  assert.match(html, /id="miChartsSheetBtn"(?![^>]*\bhidden\b)/);
+  assert.equal(/ว30162|สสวท|สอวน|IPST|POSN/.test(html), false, 'index.html must not contain banned curriculum acronyms');
+
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  for (const m of LAB_MISSIONS) {
+    assert.ok(m.solveExplanationTh && m.solveExplanationTh.length > 10, `Mission ${m.id} must have solveExplanationTh`);
+  }
+
+  for (const key of ['dBZ', 'Isobar', 'StationModel', 'DewPoint', 'ColdFront', 'WarmFront', 'WVSatellite']) {
+    assert.ok(GLOSSARY_TERMS[key] && (GLOSSARY_TERMS[key].descTh || GLOSSARY_TERMS[key].bodyTh), `Missing glossary term ${key}`);
+  }
 });

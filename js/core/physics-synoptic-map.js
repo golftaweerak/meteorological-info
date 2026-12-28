@@ -1,9 +1,9 @@
 /**
- * Pure Physics Module — Mode 4: Thai Synoptic Surface Weather Map & Tropical Cyclone Scale (TMD)
+ * Pure Physics Module — Mode 4: Thai Synoptic Surface Weather Map & Tropical Cyclone Scale (เกณฑ์กรมอุตุฯ)
  * IPST ว30162 บทที่ 10 • Zero DOM / Canvas imports. Safe for Node.js unit tests.
  */
 
-import { encodePressurePPP } from './physics-station-model.js?v=4';
+import { encodePressurePPP } from './physics-station-model.js?v=20';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -163,7 +163,7 @@ export function getSynopticMapFeatures(seasonId = 'winter-high') {
 }
 
 /**
- * Thai Meteorological Department (TMD) Tropical Cyclone classification by sustained wind speed (knots):
+ * Thai Meteorological Department (เกณฑ์กรมอุตุฯ) Tropical Cyclone classification by sustained wind speed (knots):
  * - < 34 kt (< 63 km/h) -> D (Depression)
  * - 34–63 kt (63–117 km/h) -> TS (Tropical Storm)
  * - >= 64 kt (>= 118 km/h) -> TY (Typhoon)

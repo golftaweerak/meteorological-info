@@ -38,7 +38,7 @@ export function dbzToRainRate(rawDbz) {
     color = '#d97706';
   } else if (dbz >= 15) {
     severityKey = 'light';
-    severityTh = 'ฝนปอย–เล็กน้อย';
+    severityTh = 'ฝนปรอย–เล็กน้อย';
     color = '#059669';
   }
 
