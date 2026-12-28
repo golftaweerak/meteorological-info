@@ -4,14 +4,14 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=20';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=20';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=20';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=20';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=20';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=20';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=20';
-import { renderLiveCharts } from './render/charts.js?v=20';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=21';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=21';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=21';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=21';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=21';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=21';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=21';
+import { renderLiveCharts } from './render/charts.js?v=21';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
@@ -798,17 +798,24 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   onRange('slWindKt', 'windKt', (v) => `${v} kt`);
   onRange('slPressure', 'pressureHpa', (v) => `${Number(v).toFixed(1)} hPa`);
   onRange('slTempC', 'tempC', (v) => `${v}°C`, (v) => {
+    const d = document.getElementById('slDewC');
+    const dv = document.getElementById('slDewCVal');
+    if (d) d.max = String(v);
     if (state.dewPointC > v) {
       state.dewPointC = v;
-      const d = document.getElementById('slDewC');
-      const dv = document.getElementById('slDewCVal');
       if (d) d.value = String(v);
       if (dv) dv.textContent = `${v}°C`;
     }
-    const d = document.getElementById('slDewC');
-    if (d) d.max = String(v);
   });
-  onRange('slDewC', 'dewPointC', (v) => `${v}°C`);
+  onRange('slDewC', 'dewPointC', (v) => `${Math.min(v, state.tempC)}°C`, (v) => {
+    if (v > state.tempC) {
+      state.dewPointC = state.tempC;
+      const d = document.getElementById('slDewC');
+      const dv = document.getElementById('slDewCVal');
+      if (d) d.value = String(state.tempC);
+      if (dv) dv.textContent = `${state.tempC}°C`;
+    }
+  });
   document.getElementById('selTendency')?.addEventListener('change', (e) => { state.pressureTendency = e.target.value; drawCurrent(); });
   document.getElementById('selWeather')?.addEventListener('change', (e) => { state.weatherCode = e.target.value; drawCurrent(); });
 

@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=20">
+  <link rel="stylesheet" href="./styles/main.css?v=21">
 </head>
 
 <body class="mi-stage-view">
@@ -222,7 +222,10 @@
             <details class="mi-more-details mi-advanced-details" data-adv-subview="2A">
               <summary><span class="mi-adv-summary-label">+ ปัจจัยเพิ่มเติม (<span class="mi-adv-total">5</span>)</span><span class="mi-adv-badge" hidden></span></summary>
               <div class="mi-field">
-                <div class="mi-field-head"><label for="slWindDir">ทิศที่ลมพัดมาจาก</label><span class="mi-val" id="slWindDirVal">45°</span></div>
+                <div class="mi-field-head">
+                  <span class="cc-label-inline mi-label-inline"><label for="slWindDir">ทิศที่ลมพัดมาจาก</label><button type="button" class="mi-term-btn" data-term="WindDirection" aria-label="คำอธิบายทิศที่ลมพัดมาจากกับทิศเคลื่อนที่">?</button></span>
+                  <span class="mi-val" id="slWindDirVal">45°</span>
+                </div>
                 <input type="range" id="slWindDir" min="0" max="350" step="10" value="45">
               </div>
               <div class="mi-field">
@@ -304,6 +307,10 @@
           <!-- 3B: Fronts Cross-Section -->
           <div class="gg-rpg-card mi-card mi-subview-group" data-param-subview="3B" hidden>
             <h3 class="mi-card-title">แนวปะทะอากาศ (ภาคตัดขวาง)</h3>
+            <div class="mi-glossary-row">
+              <button type="button" class="mi-term-chip" data-term="ColdFront">แนวปะทะอากาศเย็น ?</button>
+              <button type="button" class="mi-term-chip" data-term="WarmFront">แนวปะทะอากาศอุ่น ?</button>
+            </div>
             <div class="mi-field">
               <label for="selFront" class="mi-field-head">ชนิดแนวปะทะอากาศ</label>
               <select id="selFront" class="mi-select">
@@ -316,10 +323,6 @@
             <div class="mi-field">
               <div class="mi-field-head"><label for="slFrontPos">ตำแหน่งแนวปะทะเทียบสถานี</label><span class="mi-val" id="slFrontPosVal">52%</span></div>
               <input type="range" id="slFrontPos" min="8" max="92" step="1" value="52">
-            </div>
-            <div class="mi-glossary-row">
-              <button type="button" class="mi-term-chip" data-term="ColdFront">Cold Front</button>
-              <button type="button" class="mi-term-chip" data-term="WarmFront">Warm Front</button>
             </div>
           </div>
 
@@ -546,7 +549,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initMeteoInfoApp } from './js/app.js?v=20';
+    import { initMeteoInfoApp } from './js/app.js?v=21';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

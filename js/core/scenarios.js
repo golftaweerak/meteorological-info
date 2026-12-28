@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM/Canvas imports). Covers 1A..4B.
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=20';
-import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=20';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=20';
-import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=20';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=21';
+import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=21';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=21';
+import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=21';
 
 export const GLOSSARY_TERMS = {
   dBZ: {
@@ -43,6 +43,11 @@ export const GLOSSARY_TERMS = {
     term: 'WV Satellite',
     titleTh: 'ภาพดาวเทียมช่วงไอน้ำ',
     descTh: 'ช่วงคลื่นอินฟราเรดดูดกลืนไอน้ำ (~6.7 µm) ใช้ติดตามความชื้นและกระแสลมชั้นกลาง–บนแม้ยังไม่มีเมฆฝนก่อตัว'
+  },
+  WindDirection: {
+    term: 'ทิศทางลม vs ทิศเคลื่อนที่',
+    titleTh: 'ความต่างมาตรฐานทิศทางลมและทิศเคลื่อนที่พายุ',
+    descTh: 'สถานีตรวจอากาศ (Station Model) ระบุ “ทิศที่ลมพัดมาจาก” เช่น ลม NE คือพัดมาจากทิศตะวันออกเฉียงเหนือ ส่วนเรดาร์/เส้นทางพายุระบุ “ทิศทางการเคลื่อนที่มุ่งไป”'
   }
 };
 
