@@ -4,14 +4,14 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=21';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=21';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=21';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=21';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=21';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=21';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=21';
-import { renderLiveCharts } from './render/charts.js?v=21';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=22';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=22';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=22';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=22';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=22';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=22';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=22';
+import { renderLiveCharts } from './render/charts.js?v=22';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';

@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM/Canvas imports). Covers 1A..4B.
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=21';
-import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=21';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=21';
-import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=21';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=22';
+import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=22';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=22';
+import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=22';
 
 export const GLOSSARY_TERMS = {
   dBZ: {
@@ -48,6 +48,11 @@ export const GLOSSARY_TERMS = {
     term: 'ทิศทางลม vs ทิศเคลื่อนที่',
     titleTh: 'ความต่างมาตรฐานทิศทางลมและทิศเคลื่อนที่พายุ',
     descTh: 'สถานีตรวจอากาศ (Station Model) ระบุ “ทิศที่ลมพัดมาจาก” เช่น ลม NE คือพัดมาจากทิศตะวันออกเฉียงเหนือ ส่วนเรดาร์/เส้นทางพายุระบุ “ทิศทางการเคลื่อนที่มุ่งไป”'
+  },
+  AirMassCode: {
+    term: 'รหัสมวลอากาศ',
+    titleTh: 'ความหมายรหัสมวลอากาศ (c/m + A/P/T)',
+    descTh: 'ตัวเล็กบอกความชื้นแหล่งกำเนิด: c = ภาคพื้นทวีป (แห้ง), m = ภาคพื้นสมุทร (ชื้น) • ตัวใหญ่บอกละติจูด/อุณหภูมิ: A = อาร์กติก (หนาวจัด), P = ขั้วโลก (เย็น), T = เขตร้อน (อุ่น/ร้อน)'
   }
 };
 
