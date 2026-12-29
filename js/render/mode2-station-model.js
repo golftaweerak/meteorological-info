@@ -6,12 +6,13 @@
 
 import {
   computeStationModel,
+  computeStationAtNorm,
   decomposeWindBarbs,
   getStationNetwork,
   evaluatePressureField,
   STATION_NETWORK_PRESETS
-} from '../core/physics-station-model.js?v=24';
-import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=24';
+} from '../core/physics-station-model.js?v=25';
+import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=25';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
 
@@ -350,10 +351,13 @@ function render2BNetwork(ctx, stageRect, state, opts) {
     const gp = (bm.ready && ll) ? bm.geoProj.project(ll[0], ll[1]) : null;
     const sx = (gp && gp.valid) ? gp.x : mapX + s.x * mapW;
     const sy = (gp && gp.valid) ? gp.y : mapY + s.y * mapH;
-    drawOktasCircle(ctx, sx, sy, 5.2, s.oktas, ink, ink);
-    drawWindBarb(ctx, sx, sy, 5.2, s.windDirDeg, decomposeWindBarbs(s.windKt), ink, h < 270 ? 17 : 22);
+    const uPlot = (sx - mapX) / mapW;
+    const vPlot = (sy - mapY) / mapH;
+    const stLive = computeStationAtNorm(uPlot, vPlot, presetId);
+    drawOktasCircle(ctx, sx, sy, 5.2, stLive.oktas, ink, ink);
+    drawWindBarb(ctx, sx, sy, 5.2, stLive.windDirDeg, decomposeWindBarbs(stLive.windKt), ink, h < 270 ? 17 : 22);
     if (!narrow && h >= 270 && state.layers?.showSecondaryLabels !== false) {
-      drawCleanLabel(ctx, s.pppCode, sx + 10, sy - 9, stageRect, { isDark, color: isDark ? '#7dd3fc' : '#1d4ed8', fontSize: 9.5, tier: 'secondary', align: 'left' });
+      drawCleanLabel(ctx, stLive.pppCode, sx + 10, sy - 9, stageRect, { isDark, color: isDark ? '#7dd3fc' : '#1d4ed8', fontSize: 9.5, tier: 'secondary', align: 'left' });
     }
   }
 

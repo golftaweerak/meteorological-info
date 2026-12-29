@@ -191,31 +191,35 @@ const BASE_STATIONS = [
   { id: 'HGN', name: 'ฮานอย', x: 0.77, y: 0.20 }
 ];
 
-export function getStationNetwork(presetId = 'winter-high') {
+export function computeStationAtNorm(xNorm, yNorm, presetId = 'winter-high') {
   const eps = 0.03;
-  return BASE_STATIONS.map((s) => {
-    const p = evaluatePressureField(s.x, s.y, presetId);
-    const dpdx = (evaluatePressureField(s.x + eps, s.y, presetId) - evaluatePressureField(s.x - eps, s.y, presetId)) / (2 * eps);
-    const dpdy = (evaluatePressureField(s.x, s.y + eps, presetId) - evaluatePressureField(s.x, s.y - eps, presetId)) / (2 * eps);
-    // Surface wind in NH blows ~30–35° inward across isobars toward L (~55° right of PGF vector)
-    const pgfX = -dpdx;
-    const pgfY = -dpdy;
-    const mag = Math.hypot(pgfX, pgfY) || 1;
-    const defl = (55 * Math.PI) / 180;
-    const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
-    const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
-    // Wind dir is direction FROM which wind blows
-    const fromDeg = ((Math.atan2(-wx, wy) * 180) / Math.PI + 360) % 360;
-    const windKt = clamp(Math.round(mag * 0.62), 5, 30);
-    const tempC = presetId === 'winter-high' ? Math.round(18 + s.y * 13) : Math.round(27 + (1 - s.y) * 5);
-    return {
-      ...s,
-      pressureHpa: p,
-      pppCode: encodePressurePPP(p),
-      windDirDeg: Math.round(fromDeg),
-      windKt,
-      tempC,
-      oktas: p < 1006 ? 7 : (p > 1018 ? 2 : 5)
-    };
-  });
+  const p = evaluatePressureField(xNorm, yNorm, presetId);
+  const dpdx = (evaluatePressureField(xNorm + eps, yNorm, presetId) - evaluatePressureField(xNorm - eps, yNorm, presetId)) / (2 * eps);
+  const dpdy = (evaluatePressureField(xNorm, yNorm + eps, presetId) - evaluatePressureField(xNorm, yNorm - eps, presetId)) / (2 * eps);
+  // Surface wind in NH blows ~30–35° inward across isobars toward L (~55° right of PGF vector)
+  const pgfX = -dpdx;
+  const pgfY = -dpdy;
+  const mag = Math.hypot(pgfX, pgfY) || 1;
+  const defl = (55 * Math.PI) / 180;
+  const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
+  const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
+  // Wind dir is direction FROM which wind blows
+  const fromDeg = ((Math.atan2(-wx, wy) * 180) / Math.PI + 360) % 360;
+  const windKt = clamp(Math.round(mag * 0.62), 5, 30);
+  const tempC = presetId === 'winter-high' ? Math.round(18 + yNorm * 13) : Math.round(27 + (1 - yNorm) * 5);
+  return {
+    pressureHpa: p,
+    pppCode: encodePressurePPP(p),
+    windDirDeg: Math.round(fromDeg),
+    windKt,
+    tempC,
+    oktas: p < 1006 ? 7 : (p > 1018 ? 2 : 5)
+  };
+}
+
+export function getStationNetwork(presetId = 'winter-high') {
+  return BASE_STATIONS.map((s) => ({
+    ...s,
+    ...computeStationAtNorm(s.x, s.y, presetId)
+  }));
 }

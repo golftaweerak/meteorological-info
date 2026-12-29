@@ -4,14 +4,14 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=24';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=24';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=24';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=24';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=24';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=24';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=24';
-import { renderLiveCharts } from './render/charts.js?v=24';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=25';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=25';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=25';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=25';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=25';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=25';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=25';
+import { renderLiveCharts } from './render/charts.js?v=25';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
@@ -490,7 +490,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
 
   function renderQuickControls() {
     if (!quickWrap || !quickBar) return;
-    const isMobile3Zone = window.innerWidth < 1024 && window.innerHeight > 540;
+    const isMobile3Zone = window.innerWidth < 1100 && window.innerHeight > 540;
     const allow = (isMobile3Zone || quickBarOpen) && window.innerWidth < 1100 && window.innerHeight > 540 && state.activeMode !== 'charts';
     quickWrap.hidden = !allow;
     if (quickToggleBtn) {
@@ -576,7 +576,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   };
 
   quickToggleBtn?.addEventListener('click', () => {
-    if (window.innerWidth < 1024 && window.innerHeight > 540) {
+    if (window.innerWidth < 1100 && window.innerHeight > 540) {
       const sb = document.getElementById('controlSidebar');
       if (sb?.classList.contains('is-open')) {
         document.getElementById('ggSidebarCloseBtn')?.click();
@@ -672,7 +672,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     document.querySelectorAll('[data-layer-sync]').forEach((el) => { el.checked = Boolean(state.layers[el.getAttribute('data-layer-sync')]); });
     syncDependentStates();
     syncAdvancedIndicators();
-    if (!opts.skipQuick && (quickBarOpen || (window.innerWidth < 1024 && window.innerHeight > 540)) && !quickBar?.contains(document.activeElement)) {
+    if (!opts.skipQuick && (quickBarOpen || (window.innerWidth < 1100 && window.innerHeight > 540)) && !quickBar?.contains(document.activeElement)) {
       renderQuickControls();
     }
   }
@@ -1052,9 +1052,9 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     disposeGlobeEngine();
   });
 
-  const narrowSplitMq = window.matchMedia?.('(max-width: 1023px)');
+  const narrowSplitMq = window.matchMedia?.('(max-width: 1099px)');
   const enforceSplitViewportGuard = () => {
-    if ((narrowSplitMq ? narrowSplitMq.matches : window.innerWidth < 1024) && state.splitActive) {
+    if ((narrowSplitMq ? narrowSplitMq.matches : window.innerWidth < 1100) && state.splitActive) {
       state.splitActive = false;
       document.body.classList.remove('mi-split-active');
       splitBtn?.setAttribute('aria-pressed', 'false');
@@ -1144,7 +1144,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     if (!sb) return;
     const surface = sb.querySelector('.gg-aurora-surface');
     const bodyEl = sb.querySelector('.gg-sidebar-body');
-    const mql = window.matchMedia?.('(max-width: 1023px) and (min-height: 541px)');
+    const mql = window.matchMedia?.('(max-width: 1099px) and (min-height: 541px)');
     let tracking = false, dragging = false, sy = 0, sx = 0, st = 0, dyVal = 0;
     const resetVis = () => { sb.classList.remove('is-dragging-sheet'); sb.style.removeProperty('--sheet-drag-y'); };
     sb.addEventListener('touchstart', (e) => {
