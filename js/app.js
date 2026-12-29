@@ -4,17 +4,28 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=22';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=22';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=22';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=22';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=22';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=22';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=22';
-import { renderLiveCharts } from './render/charts.js?v=22';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=23';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=23';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=23';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=23';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=23';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=23';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=23';
+import { renderLiveCharts } from './render/charts.js?v=23';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
+import {
+  registerLabMissions,
+  recordMissionComplete,
+  markMissionAssisted,
+  clearMissionAssisted,
+  isMissionAssisted,
+  recordSimInteract,
+  bindSimInteractListeners
+} from '../share/sim-gamification.js?v=10';
+
+const LAB_KEY = 'meteorological-info';
 
 const TIP_KEY = 'mi_tip_dismissed_v3';
 const MISSIONS_DONE_KEY = 'mi_missions_done_v3';
@@ -125,6 +136,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   let missionSolveRevealed = false;
   let showAllParams = false;
   try { showAllParams = localStorage.getItem(SHOW_ALL_PARAMS_KEY) === '1'; } catch { /* ignore */ }
+  const assistedDoneMissions = new Set();
   let completedMissions = new Set();
   try {
     const raw = JSON.parse(localStorage.getItem(MISSIONS_DONE_KEY) || '[]');
@@ -141,6 +153,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     defaultOpenDesktop: true,
     currentLab: 'meteorological-info'
   });
+  registerLabMissions(LAB_KEY, LAB_MISSIONS.length);
+  bindSimInteractListeners(LAB_KEY);
   syncThemeColorMeta();
 
   const collapseSidebarOnMobile = () => {
@@ -322,10 +336,16 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       else explainEl.hidden = true;
     }
     syncMissionSolveButton();
-    if (ev.completed && !completedMissions.has(activeMissionId)) {
-      completedMissions.add(activeMissionId);
-      saveMissions();
-      renderDiscoverLists();
+    if (ev.completed) {
+      const solvedBySelf = !isMissionAssisted(LAB_KEY, activeMissionId);
+      if (!completedMissions.has(activeMissionId) || (solvedBySelf && assistedDoneMissions.has(activeMissionId))) {
+        if (solvedBySelf) assistedDoneMissions.delete(activeMissionId);
+        else assistedDoneMissions.add(activeMissionId);
+        completedMissions.add(activeMissionId);
+        saveMissions();
+        renderDiscoverLists();
+        recordMissionComplete(LAB_KEY, activeMissionId, { solvedBySelf });
+      }
     }
   }
 
@@ -701,6 +721,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         missionAttemptCount = 0;
         missionHintViewed = false;
         missionSolveRevealed = false;
+        clearMissionAssisted(LAB_KEY, activeMissionId);
         const m = LAB_MISSIONS.find((x) => x.id === activeMissionId);
         document.getElementById('miMissionHudHint').hidden = true;
         const exEl = document.getElementById('miMissionHudExplain');
@@ -992,6 +1013,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     if (!canUnlockMissionSolve({ attempts: missionAttemptCount, hintViewed: missionHintViewed })) return;
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
+    if (!ev.completed) markMissionAssisted(LAB_KEY, activeMissionId);
     missionSolveRevealed = true;
     state.radarTimeSec = 0;
     Object.assign(state, ev.mission.solvePatch);
@@ -1001,7 +1023,11 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   });
 
   // Transport dock
-  document.getElementById('miPlayBtn')?.addEventListener('click', () => setPlaying(!state.playing));
+  document.getElementById('miPlayBtn')?.addEventListener('click', () => {
+    const willPlay = !state.playing;
+    setPlaying(willPlay);
+    if (willPlay) recordSimInteract(LAB_KEY, 'run');
+  });
   document.getElementById('miSpeedBtn')?.addEventListener('click', (e) => {
     state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
     e.currentTarget.textContent = `${SPEEDS[state.speedIdx]}×`;
@@ -1009,6 +1035,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   });
   document.getElementById('miResetBtn')?.addEventListener('click', () => {
     setPlaying(false);
+    clearMissionAssisted(LAB_KEY);
     simTimeSec = 0;
     camera3d.frontYawDeg = -14; camera3d.frontPitchDeg = 18; camera3d.frontZoom = 1.0;
     camera3d.cycYawDeg = -18; camera3d.cycPitchDeg = 28; camera3d.cycZoom = 1.0;

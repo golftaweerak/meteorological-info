@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v22';
+const CACHE_NAME = 'meteorological-info-v23';
 
 const PRECACHE_URLS = [
   './',
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './js/app.js',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
+  './share/sim-gamification.js',
   './share/sims-catalog.js',
   './share/canvas-labels.js',
   './share/math-core.js',
