@@ -8,11 +8,12 @@
 
 import {
   evaluateSynopticPressureField,
+  computeSynopticStationAtNorm,
   getSynopticMapFeatures,
   computeCycloneTrackState
-} from '../core/physics-synoptic-map.js?v=26';
-import { decomposeWindBarbs } from '../core/physics-station-model.js?v=26';
-import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=26';
+} from '../core/physics-synoptic-map.js??v=27';
+import { decomposeWindBarbs } from '../core/physics-station-model.js??v=27';
+import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js??v=27';
 import {
   halton,
   getCleanLabelColors,
@@ -25,7 +26,7 @@ import {
   drawWmoFrontLine,
   drawAnvilCbCloud,
   drawLowBezierCloud
-} from './backdrop.js?v=26';
+} from './backdrop.js??v=27';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
 import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=10';
@@ -217,10 +218,13 @@ function render4ASynopticMap(ctx, stageRect, state, opts) {
     const gp = (bm.ready && ll) ? bm.geoProj.project(ll[0], ll[1]) : null;
     const sx = (gp && gp.valid) ? gp.x : mapX + s.x * mapW;
     const sy = (gp && gp.valid) ? gp.y : mapY + s.y * mapH;
-    drawOktasCircle(ctx, sx, sy, narrow ? 4.4 : 5.2, s.oktas, ink, ink);
-    drawWindBarb(ctx, sx, sy, narrow ? 4.4 : 5.2, s.windDirDeg, decomposeWindBarbs(s.windKt), ink, narrow ? 18 : (h < 270 ? 17 : 22));
+    const uPlot = (sx - mapX) / mapW;
+    const vPlot = (sy - mapY) / mapH;
+    const stLive = computeSynopticStationAtNorm(uPlot, vPlot, feat.season.id, s);
+    drawOktasCircle(ctx, sx, sy, narrow ? 4.4 : 5.2, stLive.oktas, ink, ink);
+    drawWindBarb(ctx, sx, sy, narrow ? 4.4 : 5.2, stLive.windDirDeg, decomposeWindBarbs(stLive.windKt), ink, narrow ? 18 : (h < 270 ? 17 : 22));
     if (!narrow && h >= 270 && state.layers?.showSecondaryLabels !== false) {
-      drawCleanLabel(ctx, s.pppCode, sx + 9, sy - 8, stageRect, { isDark, color: isDark ? '#7dd3fc' : '#1d4ed8', fontSize: 9, tier: 'secondary', align: 'left' });
+      drawCleanLabel(ctx, stLive.pppCode, sx + 9, sy - 8, stageRect, { isDark, color: isDark ? '#7dd3fc' : '#1d4ed8', fontSize: 9, tier: 'secondary', align: 'left' });
     }
   }
 

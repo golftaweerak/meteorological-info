@@ -22,6 +22,7 @@ import {
 import {
   SYNOPTIC_SEASONS,
   evaluateSynopticPressureField,
+  computeSynopticStationAtNorm,
   getSynopticMapFeatures,
   classifyTropicalCyclone,
   computeCycloneTrackState,
@@ -280,7 +281,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v26/);
+  assert.match(sw, /meteorological-info-v27/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
@@ -343,5 +344,36 @@ test('Golden UX (v19): Progressive Disclosure, Mission Solve Lock, Glossary Term
 
   for (const key of ['dBZ', 'Isobar', 'StationModel', 'DewPoint', 'ColdFront', 'WarmFront', 'WVSatellite']) {
     assert.ok(GLOSSARY_TERMS[key] && (GLOSSARY_TERMS[key].descTh || GLOSSARY_TERMS[key].bodyTh), `Missing glossary term ${key}`);
+  }
+});
+
+test('Round 5: computeSynopticStationAtNorm consistency at arbitrary projected coordinates', () => {
+  const sampleCoords = [
+    [0.18, 0.27],
+    [0.37, 0.51],
+    [0.64, 0.72],
+    [0.83, 0.39]
+  ];
+  for (const seasonId of Object.keys(SYNOPTIC_SEASONS)) {
+    const feat = getSynopticMapFeatures(seasonId);
+    for (const s of feat.stations) {
+      const live = computeSynopticStationAtNorm(s.x, s.y, seasonId, { id: s.id, nameTh: s.nameTh });
+      assert.equal(live.pressureHpa, s.pressureHpa);
+      assert.equal(live.pppCode, s.pppCode);
+      assert.equal(live.windDirDeg, s.windDirDeg);
+      assert.equal(live.windKt, s.windKt);
+      assert.equal(live.oktas, s.oktas);
+    }
+    for (const [u, v] of sampleCoords) {
+      const st = computeSynopticStationAtNorm(u, v, seasonId, { id: 'PROBE' });
+      assert.equal(st.id, 'PROBE');
+      assert.ok(Number.isFinite(st.pressureHpa), `${seasonId} (${u},${v}) pressureHpa must be finite`);
+      assert.equal(st.pressureHpa, evaluateSynopticPressureField(u, v, seasonId));
+      assert.match(st.pppCode, /^\d{3}$/, `${seasonId} (${u},${v}) pppCode must be 3 digits`);
+      assert.equal(st.pppCode, encodePressurePPP(st.pressureHpa));
+      assert.ok(Number.isFinite(st.windDirDeg) && st.windDirDeg >= 0 && st.windDirDeg < 360);
+      assert.ok(Number.isFinite(st.windKt) && st.windKt >= 5 && st.windKt <= 65);
+      assert.ok(Number.isFinite(st.oktas) && st.oktas >= 0 && st.oktas <= 8);
+    }
   }
 });

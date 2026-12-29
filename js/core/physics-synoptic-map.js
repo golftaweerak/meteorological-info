@@ -3,7 +3,7 @@
  * IPST ว30162 บทที่ 10 • Zero DOM / Canvas imports. Safe for Node.js unit tests.
  */
 
-import { encodePressurePPP } from './physics-station-model.js?v=26';
+import { encodePressurePPP } from './physics-station-model.js??v=27';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -113,45 +113,52 @@ export function evaluateSynopticPressureField(xNorm, yNorm, seasonId = 'winter-h
   return round1(p);
 }
 
-export function getSynopticMapFeatures(seasonId = 'winter-high') {
+export function computeSynopticStationAtNorm(xNorm, yNorm, seasonId = 'winter-high', meta = {}) {
   const season = SYNOPTIC_SEASONS[seasonId] || SYNOPTIC_SEASONS['winter-high'];
   const eps = 0.03;
-  const stations = SYNOPTIC_STATIONS.map((s) => {
-    const p = evaluateSynopticPressureField(s.x, s.y, season.id);
-    const dpdx = (evaluateSynopticPressureField(s.x + eps, s.y, season.id) - evaluateSynopticPressureField(s.x - eps, s.y, season.id)) / (2 * eps);
-    const dpdy = (evaluateSynopticPressureField(s.x, s.y + eps, season.id) - evaluateSynopticPressureField(s.x, s.y - eps, season.id)) / (2 * eps);
-    const pgfX = -dpdx;
-    const pgfY = -dpdy;
-    const mag = Math.hypot(pgfX, pgfY) || 1;
-    const defl = (55 * Math.PI) / 180;
-    const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
-    const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
-    const windDirDeg = Math.round(((Math.atan2(-wx, wy) * 180) / Math.PI + 360) % 360);
-    const windKt = clamp(Math.round(mag * 0.62), 5, season.id === 'typhoon-approach' ? 65 : 30);
-    const tempC = Math.round(season.tempBase + (s.y - 0.42) * season.tempLatGrad * 2.2);
-    let oktas = p < 1007 ? 7 : (p > 1017 ? 2 : 5);
-    let weatherCode = p < 1006 ? 'rain' : 'clear';
-    if (season.id === 'summer-storm' && s.y < 0.56) {
-      oktas = 8;
-      weatherCode = 'thunderstorm';
-    } else if (season.id === 'late-rain-south' && s.y > 0.72) {
-      oktas = 8;
-      weatherCode = 'rain';
-    } else if (season.id === 'winter-high' && s.y < 0.56) {
-      oktas = 1;
-      weatherCode = 'clear';
-    }
-    return {
-      ...s,
-      pressureHpa: p,
-      pppCode: encodePressurePPP(p),
-      windDirDeg,
-      windKt,
-      tempC,
-      oktas,
-      weatherCode
-    };
-  });
+  const x = clamp(Number(xNorm ?? 0.5), 0, 1);
+  const y = clamp(Number(yNorm ?? 0.5), 0, 1);
+  const p = evaluateSynopticPressureField(x, y, season.id);
+  const dpdx = (evaluateSynopticPressureField(x + eps, y, season.id) - evaluateSynopticPressureField(x - eps, y, season.id)) / (2 * eps);
+  const dpdy = (evaluateSynopticPressureField(x, y + eps, season.id) - evaluateSynopticPressureField(x, y - eps, season.id)) / (2 * eps);
+  const pgfX = -dpdx;
+  const pgfY = -dpdy;
+  const mag = Math.hypot(pgfX, pgfY) || 1;
+  const defl = (55 * Math.PI) / 180;
+  const wx = (pgfX * Math.cos(defl) - pgfY * Math.sin(defl)) / mag;
+  const wy = (pgfX * Math.sin(defl) + pgfY * Math.cos(defl)) / mag;
+  const windDirDeg = Math.round(((Math.atan2(-wx, wy) * 180) / Math.PI + 360) % 360);
+  const windKt = clamp(Math.round(mag * 0.62), 5, season.id === 'typhoon-approach' ? 65 : 30);
+  const tempC = Math.round(season.tempBase + (y - 0.42) * season.tempLatGrad * 2.2);
+  let oktas = p < 1007 ? 7 : (p > 1017 ? 2 : 5);
+  let weatherCode = p < 1006 ? 'rain' : 'clear';
+  if (season.id === 'summer-storm' && y < 0.56) {
+    oktas = 8;
+    weatherCode = 'thunderstorm';
+  } else if (season.id === 'late-rain-south' && y > 0.72) {
+    oktas = 8;
+    weatherCode = 'rain';
+  } else if (season.id === 'winter-high' && y < 0.56) {
+    oktas = 1;
+    weatherCode = 'clear';
+  }
+  return {
+    ...meta,
+    x,
+    y,
+    pressureHpa: p,
+    pppCode: encodePressurePPP(p),
+    windDirDeg,
+    windKt,
+    tempC,
+    oktas,
+    weatherCode
+  };
+}
+
+export function getSynopticMapFeatures(seasonId = 'winter-high') {
+  const season = SYNOPTIC_SEASONS[seasonId] || SYNOPTIC_SEASONS['winter-high'];
+  const stations = SYNOPTIC_STATIONS.map((s) => computeSynopticStationAtNorm(s.x, s.y, season.id, s));
 
   return {
     season,
