@@ -11,7 +11,7 @@ export {
   labelCollisionGuard,
   drawCleanLabel,
   flushCleanLabels
-} from '../../share/canvas-labels.js?v=12';
+} from '../../share/canvas-labels.js?v=13';
 
 export function halton(index, base = 2) {
   let f = 1;

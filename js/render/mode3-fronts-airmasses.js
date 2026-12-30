@@ -11,7 +11,7 @@ import {
   AIR_MASSES,
   computeAirMassModification,
   computeFrontCrossSectionState
-} from '../core/physics-fronts-airmasses.js?v=41';
+} from '../core/physics-fronts-airmasses.js?v=42';
 import {
   halton,
   getCleanLabelColors,
@@ -25,10 +25,10 @@ import {
   drawAnvilCbCloud,
   drawLowBezierCloud,
   drawCirrusBezier
-} from './backdrop.js?v=41';
-import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=12';
-import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=12';
-import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=12';
+} from './backdrop.js?v=42';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=13';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=13';
+import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=13';
 
 const airMassFlowField = new StreamlineField2D(820, 5);
 const AIR_MASS_GEO = {
@@ -374,7 +374,7 @@ function render3AAirMasses(ctx, stageRect, state, timeSec, opts) {
   // Draw all 5 air mass source regions + save hit targets
   lastAirMassRegions = [];
   const queue = [
-    { text: 'การปรับสภาพมวลอากาศสู่ประเทศไทย (สลับเส้นทางบก/ทะเล/ภูเขาเพื่อเทียบสด)', sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.4, tier: 'primary' } }
+    { text: 'การปรับสภาพมวลอากาศสู่ประเทศไทย (สลับเส้นทางบก/ทะเล/ภูเขาเพื่อเปรียบเทียบ)', sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.4, tier: 'primary' } }
   ];
 
   for (const am of AIR_MASSES) {

@@ -10,8 +10,8 @@
   <title>ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ — Meteorological Information Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=12">
-  <link rel="stylesheet" href="./styles/main.css?v=41">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
+  <link rel="stylesheet" href="./styles/main.css?v=42">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
@@ -138,12 +138,13 @@
           </svg>
         </button>
       </div>
-      <div class="gg-sidebar-body">
-        <div class="mi-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+      <div class="mi-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
           <button type="button" class="mi-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
           <button type="button" class="mi-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
           <button type="button" class="mi-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
         </div>
+      <div class="gg-sidebar-body">
+        
 
         <!-- Params pane (contextual per sub-view + Progressive Disclosure) -->
         <div class="mi-sb-pane" data-sb-pane="params">
@@ -442,7 +443,7 @@
         <div class="mi-mech-body" id="miMechBody" aria-live="polite">กำลังคำนวณ...</div>
       </div>
 
-      <div class="mi-mission-hud" id="miMissionHud" hidden role="region" aria-label="เช็กลิสต์ภารกิจสด">
+      <div class="mi-mission-hud" id="miMissionHud" hidden role="region" aria-label="เช็กลิสต์ภารกิจ">
         <div class="mi-mech-head">
           <div>
             <strong id="miMissionHudTitle">ภารกิจ</strong>
@@ -492,7 +493,7 @@
 
     <section id="panelCharts" class="mi-tab-panel mi-charts-panel" role="tabpanel" hidden>
       <div class="mi-charts-header">
-        <h2>กราฟวิเคราะห์ข้อมูลสด</h2>
+        <h2>กราฟวิเคราะห์ข้อมูล</h2>
         <p>อัปเดตทันทีตามตัวแปรทั้ง 4 โหมด (พาเลตต์รองรับตาบอดสี + เส้นประอ้างอิง)</p>
         <button type="button" id="miChartsSheetBtn" class="mi-charts-sheet-btn">ปรับตัวแปร &amp; เปิดแผงควบคุม</button>
       </div>
@@ -554,8 +555,8 @@
   <div id="miTermPopover" class="mi-term-popover" hidden role="tooltip"></div>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=12';
-    import { initMeteoInfoApp } from './js/app.js?v=41';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
+    import { initMeteoInfoApp } from './js/app.js?v=42';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

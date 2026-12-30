@@ -19,7 +19,7 @@ import {
   getSharedWebGLRenderer, setSharedRendererSize,
   createCloudShadowPatch, updateCloudShadowPatch,
   withSceneEnvironment, onWebGLContextChange
-} from './diorama-core.js?v=12';
+} from './diorama-core.js?v=13';
 
 let weatherCtxHookBound = false;
 function ensureWeatherContextRecovery() {

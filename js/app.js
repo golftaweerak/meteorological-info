@@ -4,18 +4,18 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=41';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=41';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=41';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=41';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=41';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=41';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=41';
-import { renderLiveCharts } from './render/charts.js?v=41';
-import { loadGeoData } from '../share/realworld/cartography-engine.js?v=12';
-import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=12';
-import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=12';
-import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=12';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=42';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=42';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=42';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=42';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=42';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=42';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=42';
+import { renderLiveCharts } from './render/charts.js?v=42';
+import { loadGeoData } from '../share/realworld/cartography-engine.js?v=13';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=13';
+import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=13';
+import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=13';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -24,16 +24,16 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=12';
+} from '../share/sim-gamification.js?v=13';
 
-import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=12';
+import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=13';
 import {
   parseSimBridgeParams,
   buildQuizEmbedUrl,
   stripEmbedParam,
   copyTextToClipboard,
   initBridgeMessenger
-} from '../share/sim-bridge.js?v=12';
+} from '../share/sim-bridge.js?v=13';
 
 const LAB_KEY = 'meteorological-info';
 const MI_BRIDGE_SCHEMA = {
