@@ -11,9 +11,9 @@ import {
   computeSynopticStationAtNorm,
   getSynopticMapFeatures,
   computeCycloneTrackState
-} from '../core/physics-synoptic-map.js?v=29';
-import { decomposeWindBarbs } from '../core/physics-station-model.js?v=29';
-import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=29';
+} from '../core/physics-synoptic-map.js?v=30';
+import { decomposeWindBarbs } from '../core/physics-station-model.js?v=30';
+import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=30';
 import {
   halton,
   getCleanLabelColors,
@@ -26,7 +26,7 @@ import {
   drawWmoFrontLine,
   drawAnvilCbCloud,
   drawLowBezierCloud
-} from './backdrop.js?v=29';
+} from './backdrop.js?v=30';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=10';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=10';
 import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=10';
