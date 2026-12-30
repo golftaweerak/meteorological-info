@@ -11,10 +11,10 @@ import {
   getStationNetwork,
   evaluatePressureField,
   STATION_NETWORK_PRESETS
-} from '../core/physics-station-model.js?v=39';
-import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=39';
-import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
-import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
+} from '../core/physics-station-model.js?v=40';
+import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=40';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=12';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=12';
 
 const netFlowField = new StreamlineField2D(900, 5);
 const STATION_LONLAT = {

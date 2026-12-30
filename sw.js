@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v39';
+const CACHE_NAME = 'meteorological-info-v40';
 
 const PRECACHE_URLS = [
   './',

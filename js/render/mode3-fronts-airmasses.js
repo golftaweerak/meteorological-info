@@ -11,7 +11,7 @@ import {
   AIR_MASSES,
   computeAirMassModification,
   computeFrontCrossSectionState
-} from '../core/physics-fronts-airmasses.js?v=39';
+} from '../core/physics-fronts-airmasses.js?v=40';
 import {
   halton,
   getCleanLabelColors,
@@ -25,10 +25,10 @@ import {
   drawAnvilCbCloud,
   drawLowBezierCloud,
   drawCirrusBezier
-} from './backdrop.js?v=39';
-import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
-import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
-import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=11';
+} from './backdrop.js?v=40';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=12';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=12';
+import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=12';
 
 const airMassFlowField = new StreamlineField2D(820, 5);
 const AIR_MASS_GEO = {
@@ -549,7 +549,7 @@ function render3BFrontCrossSection(ctx, stageRect, state, timeSec, opts) {
 
     const a = dio.anchors;
     const queue = [
-      { text: `${fs.front.nameTh} (${fs.front.slopeLabelTh}) • ลำดับเมฆ: ${fs.front.cloudSeqTh} (ลากหมุน 3 มิติได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11, tier: 'primary' } },
+      { text: `${fs.front.nameTh} (${fs.front.slopeLabelTh}) • ลำดับเมฆ: ${fs.front.cloudSeqTh} (ลากหมุนได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11, tier: 'primary' } },
       { text: `${fs.stageTh} • ${fs.pressureHpa} hPa • ${fs.tempC}°C • Td ${fs.dewPointC}°C`, sx: x + w * 0.5, sy: stripY + 18, priority: 1, opts: { fontSize: narrow ? 9.0 : 10.8, tier: 'primary' } },
       { text: `${fs.weatherNowTh} • ${fs.windShiftTh}`, sx: x + w * 0.5, sy: stripY + 34, priority: 1, opts: { fontSize: narrow ? 8.8 : 10.0, tier: 'secondary' } }
     ];

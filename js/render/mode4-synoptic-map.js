@@ -11,9 +11,9 @@ import {
   computeSynopticStationAtNorm,
   getSynopticMapFeatures,
   computeCycloneTrackState
-} from '../core/physics-synoptic-map.js?v=39';
-import { decomposeWindBarbs } from '../core/physics-station-model.js?v=39';
-import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=39';
+} from '../core/physics-synoptic-map.js?v=40';
+import { decomposeWindBarbs } from '../core/physics-station-model.js?v=40';
+import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=40';
 import {
   halton,
   getCleanLabelColors,
@@ -26,10 +26,10 @@ import {
   drawWmoFrontLine,
   drawAnvilCbCloud,
   drawLowBezierCloud
-} from './backdrop.js?v=39';
-import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
-import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
-import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=11';
+} from './backdrop.js?v=40';
+import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=12';
+import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=12';
+import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=12';
 
 const synFlowField = new StreamlineField2D(1100, 5);
 const SYN_LONLAT = {
@@ -278,7 +278,7 @@ function render4BCycloneLab(ctx, stageRect, state, timeSec, opts) {
         : 'ทะเลอุ่น ≥ 26.5°C • สูบความร้อนแฝงเลี้ยงกำแพงตาพายุต่อเนื่อง');
     const bannerCol = cy.onLand ? (isDark ? '#fde68a' : '#b45309') : (!cy.sstSufficient ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#fdba74' : '#c2410c'));
     const queue = [
-      { text: `${cy.code}: ${cy.nameTh} • ${cy.maxWindKt} kt (${cy.kmh} km/h) • ~${cy.centralPressureHpa} hPa (ลากหมุน 3 มิติได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.2, tier: 'primary' } },
+      { text: `${cy.code}: ${cy.nameTh} • ${cy.maxWindKt} kt (${cy.kmh} km/h) • ~${cy.centralPressureHpa} hPa (ลากหมุนได้)`, sx: x + w * 0.5, sy: y + 12, priority: 1, opts: { fontSize: narrow ? 9.2 : 11.2, tier: 'primary' } },
       { text: statusBanner, sx: x + w * 0.5, sy: y + 27, priority: 1, opts: { color: bannerCol, fontSize: narrow ? 8.6 : 9.8, weight: '700', tier: 'primary' } },
       { text: 'D (<34 kt)', sx: barX + wD * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
       { text: 'TS (34–63 kt)', sx: barX + wD + wTS * 0.5, sy: barY + 25, priority: 1, opts: { fontSize: narrow ? 8.8 : 9.8, tier: 'primary' } },
