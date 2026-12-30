@@ -4,14 +4,14 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=30';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=30';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=30';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=30';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=30';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=30';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=30';
-import { renderLiveCharts } from './render/charts.js?v=30';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=31';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=31';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=31';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=31';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=31';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=31';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=31';
+import { renderLiveCharts } from './render/charts.js?v=31';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
@@ -224,7 +224,13 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     const mechVisible = Boolean(mechBar && !mechBar.hidden && window.innerWidth >= 1100);
     const tipVisible = Boolean(tipEl && !tipEl.hidden && window.innerWidth < 1100 && !isShort);
     const quickVisible = Boolean(quickBarOpen && window.innerWidth < 1100 && !isShort && state.activeMode !== 'charts');
-    const bottomSafe = isShort ? 56 : (window.innerWidth < 1100 ? (quickVisible ? 236 : (tipVisible ? 168 : 136)) : (mechVisible ? 174 : 114));
+    let bottomSafe = isShort ? 56 : (window.innerWidth < 1100 ? (quickVisible ? 236 : (tipVisible ? 168 : 136)) : (mechVisible ? 174 : 114));
+    if (missionHud && !missionHud.hidden && !isShort) {
+      const mRect = missionHud.getBoundingClientRect();
+      const stageBot = rect ? rect.bottom : window.innerHeight;
+      const mClear = mRect.height > 0 ? Math.ceil(stageBot - mRect.top) + 12 : 178;
+      bottomSafe = Math.max(bottomSafe, Math.min(Math.round(height * 0.42), mClear));
+    }
     cachedMetrics = { width, height, dpr, topSafe, bottomSafe, isDark: isDarkMode() };
     return cachedMetrics;
   }
@@ -318,12 +324,16 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
   function updateMissionHud() {
     if (!missionHud) return;
     if (!activeMissionId) {
+      const wasVisible = !missionHud.hidden;
       missionHud.hidden = true;
       if (mechBar) mechBar.hidden = false;
+      if (wasVisible) invalidateMetrics();
       return;
     }
+    const wasHidden = missionHud.hidden;
     if (mechBar) mechBar.hidden = true;
     missionHud.hidden = false;
+    if (wasHidden) invalidateMetrics();
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
     document.getElementById('miMissionHudTitle').textContent = ev.mission.titleTh;
@@ -726,10 +736,19 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         document.getElementById('miMissionHudHint').hidden = true;
         const exEl = document.getElementById('miMissionHudExplain');
         if (exEl) exEl.hidden = true;
-        if (m?.solvePatch) autoExpandAdvancedForPatch(m.solvePatch.mode1SubView || m.solvePatch.mode2SubView || m.solvePatch.mode3SubView || m.solvePatch.mode4SubView, m.solvePatch);
-        if (m?.solvePatch && ('probeX' in m.solvePatch || m.solvePatch.mode1SubView === '1A')) state.radarTimeSec = 0;
-        if (state.activeMode === 'charts' && m?.solvePatch?.activeMode) setMode(m.solvePatch.activeMode);
-        else updateMissionHud();
+        if (m?.solvePatch) {
+          const navKeys = ['mode1SubView', 'mode2SubView', 'mode3SubView', 'mode4SubView'];
+          for (const nk of navKeys) {
+            if (nk in m.solvePatch && m.solvePatch[nk]) state[nk] = m.solvePatch[nk];
+          }
+          autoExpandAdvancedForPatch(m.solvePatch.mode1SubView || m.solvePatch.mode2SubView || m.solvePatch.mode3SubView || m.solvePatch.mode4SubView, m.solvePatch);
+          if ('probeX' in m.solvePatch || m.solvePatch.mode1SubView === '1A') state.radarTimeSec = 0;
+          setMode(m.solvePatch.activeMode || state.activeMode);
+        } else {
+          invalidateMetrics();
+          updateMissionHud();
+          drawCurrent();
+        }
         collapseSidebarOnMobile();
       });
     });
@@ -999,7 +1018,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     e.currentTarget.textContent = hide ? 'ขยาย' : 'ย่อ';
     e.currentTarget.setAttribute('aria-expanded', String(!hide));
   });
-  document.getElementById('miMissionHudCloseBtn')?.addEventListener('click', () => { activeMissionId = null; updateMissionHud(); });
+  document.getElementById('miMissionHudCloseBtn')?.addEventListener('click', () => { activeMissionId = null; updateMissionHud(); invalidateMetrics(); drawCurrent(); });
   document.getElementById('miMissionHintBtn')?.addEventListener('click', () => {
     const ev = evaluateMission(activeMissionId, state);
     if (!ev) return;
@@ -1008,6 +1027,8 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     h.textContent = ev.mission.hintTh;
     h.hidden = false;
     syncMissionSolveButton();
+    invalidateMetrics();
+    drawCurrent();
   });
   document.getElementById('miMissionSolveBtn')?.addEventListener('click', () => {
     if (!canUnlockMissionSolve({ attempts: missionAttemptCount, hintViewed: missionHintViewed })) return;
