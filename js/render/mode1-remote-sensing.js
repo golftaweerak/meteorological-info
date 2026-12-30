@@ -4,7 +4,7 @@
  * Strictly ZERO ctx.roundRect calls! Uses Halton Float32Array rain particles & Bezier clouds.
  */
 
-import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=40';
+import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=41';
 import {
   halton,
   getCleanLabelColors,
@@ -18,7 +18,7 @@ import {
   drawSoftLowCloud,
   drawSoftCirrus,
   getSoftCloudStamp
-} from './backdrop.js?v=40';
+} from './backdrop.js?v=41';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=12';
 
 const RAIN_N = 32;
