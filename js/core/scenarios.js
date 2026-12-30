@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM/Canvas imports). Covers 1A..4B.
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=32';
-import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=32';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=32';
-import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=32';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=33';
+import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=33';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=33';
+import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=33';
 
 export const GLOSSARY_TERMS = {
   dBZ: {

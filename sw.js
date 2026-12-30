@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v32';
+const CACHE_NAME = 'meteorological-info-v33';
 
 const PRECACHE_URLS = [
   './',
@@ -63,9 +63,8 @@ self.addEventListener('install', (event) => {
           await cache.put(u, res);
         })
       );
-    })
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -86,6 +85,27 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (isCacheable(res)) {
+            const copy = res.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {})
+            );
+          }
+          return res;
+        })
+        .catch(() =>
+          matchCurrentCache(req, { ignoreSearch: true })
+            .then((cached) => cached || matchCurrentCache('./index.html', { ignoreSearch: true }))
+            .then((cached) => cached || Response.error())
+        )
+    );
+    return;
+  }
 
   if (isCodeAsset(url.pathname)) {
     event.respondWith(
