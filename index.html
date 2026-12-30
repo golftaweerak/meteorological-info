@@ -11,10 +11,12 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
-  <link rel="stylesheet" href="./styles/main.css?v=38">
+  <link rel="stylesheet" href="./styles/main.css?v=39">
+  <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
 <body class="mi-stage-view">
+  <a id="miEmbedOpenFullBtn" class="gg-embed-open-full" href="./" target="_blank" rel="noopener noreferrer" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg><span>เปิดเต็มจอ</span></a>
   <a href="#panelStage" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
   <header class="app-header gg-topbar">
     <div class="gg-topbar-left">
@@ -80,7 +82,7 @@
           <path d="M3 3v18h18"></path>
           <path d="m7 15 4-4 4 3 5-7"></path>
         </svg>
-        <span class="gg-tab-label-desktop">กราฟสด</span>
+        <span class="gg-tab-label-desktop">กราฟ</span>
         <span class="gg-tab-label-mobile">กราฟ</span>
       </button>
     </nav>
@@ -129,7 +131,7 @@
     <div class="gg-aurora-surface">
       <div class="gg-aurora-glow" aria-hidden="true"></div>
       <div class="gg-sidebar-header">
-        <h2 class="gg-sidebar-title">ควบคุมการทดลอง</h2>
+        <h2 class="gg-sidebar-title"><svg class="gg-svg-icon gg-anim-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> ควบคุมการทดลอง</h2>
         <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" aria-label="ปิดแผงควบคุม">
           <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M18 6 6 18M6 6l12 12"></path>
@@ -426,7 +428,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:3px;" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
           <span class="mi-sep mi-split-btn" aria-hidden="true"></span>
-          <button type="button" class="mi-chip-btn mi-split-btn" id="miSplitBtn" aria-pressed="false" title="เปิดภาพจำลองคู่กราฟวิเคราะห์สด 50:50">
+          <button type="button" class="mi-chip-btn mi-split-btn" id="miSplitBtn" aria-pressed="false" title="เปิดภาพจำลองคู่กราฟวิเคราะห์ 50:50">
             <span>จอคู่ 50:50</span>
           </button>
         </div>
@@ -532,6 +534,7 @@
       <span>วงแหวนระยะเรดาร์ (80–240 km)</span>
       <input type="checkbox" id="popChkRings" data-layer-sync="showRangeRings" checked>
     </label>
+    <button type="button" id="miCopyQuizLinkBtn" class="gg-copy-quiz-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg><span>คัดลอกลิงก์ฝังข้อสอบ</span></button>
   </div>
 
   <dialog id="guideDialog" class="mi-guide-dialog" aria-labelledby="guideDialogTitle">
@@ -552,7 +555,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';
-    import { initMeteoInfoApp } from './js/app.js?v=38';
+    import { initMeteoInfoApp } from './js/app.js?v=39';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

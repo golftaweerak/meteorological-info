@@ -11,8 +11,8 @@ import {
   getStationNetwork,
   evaluatePressureField,
   STATION_NETWORK_PRESETS
-} from '../core/physics-station-model.js?v=38';
-import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=38';
+} from '../core/physics-station-model.js?v=39';
+import { getCleanLabelColors, flushCleanLabels, drawCleanLabel, drawThailandOutline } from './backdrop.js?v=39';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
 

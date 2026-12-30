@@ -11,9 +11,9 @@ import {
   computeSynopticStationAtNorm,
   getSynopticMapFeatures,
   computeCycloneTrackState
-} from '../core/physics-synoptic-map.js?v=38';
-import { decomposeWindBarbs } from '../core/physics-station-model.js?v=38';
-import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=38';
+} from '../core/physics-synoptic-map.js?v=39';
+import { decomposeWindBarbs } from '../core/physics-station-model.js?v=39';
+import { drawOktasCircle, drawWindBarb } from './mode2-station-model.js?v=39';
 import {
   halton,
   getCleanLabelColors,
@@ -26,7 +26,7 @@ import {
   drawWmoFrontLine,
   drawAnvilCbCloud,
   drawLowBezierCloud
-} from './backdrop.js?v=38';
+} from './backdrop.js?v=39';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
 import { renderCycloneDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=11';
@@ -254,7 +254,7 @@ function render4BCycloneLab(ctx, stageRect, state, timeSec, opts) {
   const contentH = Math.max(96, h - 24 - scaleH - 12);
 
   // WebGL2 3D Tropical Cyclone Vortex Diorama (graceful 2D fallback in Node / no-WebGL)
-  const dio = renderCycloneDiorama3D(ctx, { x, y: contentTop, w, h: contentH }, cy, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderCycloneDiorama3D(ctx, { x, y: contentTop, w, h: contentH }, cy, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
   if (dio.rendered) {
     const barY = contentTop + contentH + 14;
     const barX = x + (narrow ? 18 : 34);

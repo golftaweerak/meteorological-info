@@ -11,7 +11,7 @@ import {
   AIR_MASSES,
   computeAirMassModification,
   computeFrontCrossSectionState
-} from '../core/physics-fronts-airmasses.js?v=38';
+} from '../core/physics-fronts-airmasses.js?v=39';
 import {
   halton,
   getCleanLabelColors,
@@ -25,7 +25,7 @@ import {
   drawAnvilCbCloud,
   drawLowBezierCloud,
   drawCirrusBezier
-} from './backdrop.js?v=38';
+} from './backdrop.js?v=39';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=11';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=11';
 import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=11';
@@ -536,7 +536,7 @@ function render3BFrontCrossSection(ctx, stageRect, state, timeSec, opts) {
   const compact = h < 270;
   const dioH = Math.max(96, h - (compact ? 62 : 74));
   const dioRect = { x, y: y + 18, w, h: dioH };
-  const dio = renderFrontDiorama3D(ctx, dioRect, fs, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
+  const dio = opts.preferDiagram2D ? { rendered: false } : renderFrontDiorama3D(ctx, dioRect, fs, opts.camera3d || {}, anim, { isDark, dpr: opts.dpr || 1 });
   if (dio.rendered) {
     const padX = 16;
     const drawW = w - padX * 2;

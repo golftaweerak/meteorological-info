@@ -4,14 +4,14 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=38';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=38';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=38';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=38';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=38';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=38';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=38';
-import { renderLiveCharts } from './render/charts.js?v=38';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=39';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=39';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=39';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=39';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=39';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=39';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=39';
+import { renderLiveCharts } from './render/charts.js?v=39';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=11';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=11';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=11';
@@ -26,7 +26,42 @@ import {
   bindSimInteractListeners
 } from '../share/sim-gamification.js?v=11';
 
+import { resetCanvasOverlayRects, measureStageHudAvoidRects } from '../share/canvas-labels.js?v=11';
+import {
+  parseSimBridgeParams,
+  buildQuizEmbedUrl,
+  stripEmbedParam,
+  copyTextToClipboard,
+  initBridgeMessenger
+} from '../share/sim-bridge.js?v=11';
+
 const LAB_KEY = 'meteorological-info';
+const MI_BRIDGE_SCHEMA = {
+  validModes: ['mode1', 'mode2', 'mode3', 'mode4', 'charts'],
+  subMap: {
+    '1A': { mode: 'mode1', subKey: 'mode1SubView' }, '1B': { mode: 'mode1', subKey: 'mode1SubView' },
+    '2A': { mode: 'mode2', subKey: 'mode2SubView' }, '2B': { mode: 'mode2', subKey: 'mode2SubView' },
+    '3A': { mode: 'mode3', subKey: 'mode3SubView' }, '3B': { mode: 'mode3', subKey: 'mode3SubView' },
+    '4A': { mode: 'mode4', subKey: 'mode4SubView' }, '4B': { mode: 'mode4', subKey: 'mode4SubView' }
+  },
+  fields: [
+    { key: 'stormIntensityDbz', stateKey: 'stormIntensityDbz', type: 'number', min: 10, max: 70 },
+    { key: 'dopplerMode', stateKey: 'dopplerMode', type: 'bool' },
+    { key: 'satChannel', stateKey: 'satChannel', type: 'enum', allowed: ['vis', 'ir', 'wv'] },
+    { key: 'isDaytime', stateKey: 'isDaytime', type: 'bool' },
+    { key: 'oktas', stateKey: 'oktas', type: 'number', min: 0, max: 8 },
+    { key: 'windDirDeg', stateKey: 'windDirDeg', type: 'number', min: 0, max: 360 },
+    { key: 'windKt', stateKey: 'windKt', type: 'number', min: 0, max: 100 },
+    { key: 'pressureHpa', stateKey: 'pressureHpa', type: 'number', min: 950, max: 1050 },
+    { key: 'tempC', stateKey: 'tempC', type: 'number', min: -20, max: 50 },
+    { key: 'dewPointC', stateKey: 'dewPointC', type: 'number', min: -25, max: 40 },
+    { key: 'showIsobars', stateKey: 'showIsobars', type: 'bool' },
+    { key: 'selectedAirMass', stateKey: 'selectedAirMass', type: 'enum', allowed: ['cP', 'mP', 'cT', 'mT', 'mE'] },
+    { key: 'frontType', stateKey: 'frontType', type: 'enum', allowed: ['cold', 'warm', 'stationary', 'occluded'] },
+    { key: 'synopticSeason', stateKey: 'synopticSeason', type: 'enum', allowed: ['winter-high', 'summer-low', 'sw-monsoon', 'typhoon'] },
+    { key: 'cycloneWindKt', stateKey: 'cycloneWindKt', type: 'number', min: 20, max: 160 }
+  ]
+};
 
 const TIP_KEY = 'mi_tip_dismissed_v3';
 const MISSIONS_DONE_KEY = 'mi_missions_done_v3';
@@ -251,7 +286,11 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     drawStaticBackdrop(ctx, m.width, m.height, m.isDark, m.dpr);
 
     const stageRect = { x: 0, y: m.topSafe, w: m.width, h: Math.max(150, m.height - m.topSafe - m.bottomSafe) };
-    const opts = { isDark: m.isDark, dpr: m.dpr, dtSec: state.playing ? lastDtSec : 0, camera3d };
+    resetCanvasOverlayRects();
+    const urlViewMi = (new URLSearchParams(window.location.search || '').get('view') || '').toLowerCase();
+    const preferDiagram2D = document.documentElement.classList.contains('gg-embed-mode') && urlViewMi !== '3d';
+    const hudAvoidRects = measureStageHudAvoidRects(canvas);
+    const opts = { isDark: m.isDark, dpr: m.dpr, dtSec: state.playing ? lastDtSec : 0, camera3d, preferDiagram2D, avoidRects: hudAvoidRects };
 
     let res = { droppedLabels: 0, pillRects: 0 };
     if (state.activeMode === 'mode1') res = renderMode1RemoteSensing(ctx, stageRect, state, simTimeSec, opts) || res;
@@ -1203,6 +1242,51 @@ window.addEventListener('pagehide', () => {
     sb.addEventListener('touchcancel', () => { tracking = false; dragging = false; dyVal = 0; resetVis(); }, { passive: true });
   }());
 
+  const miBridgeParsed = parseSimBridgeParams(window.location.search || '', MI_BRIDGE_SCHEMA);
+  if (miBridgeParsed.isEmbed) document.documentElement.classList.add('gg-embed-mode');
+  if (miBridgeParsed.patch.activeMode) state.activeMode = miBridgeParsed.patch.activeMode;
+  for (const [k, v] of Object.entries(miBridgeParsed.patch)) {
+    if (k !== 'viewMode' && k !== 'g' && k !== 'activeMode' && k in state) state[k] = v;
+  }
+
+  function bindCopyQuizLinkButton(btnId, buildUrlFn) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const url = buildUrlFn();
+      const ok = await copyTextToClipboard(url);
+      const span = btn.querySelector('span');
+      const prev = span ? span.textContent : '';
+      if (span) span.textContent = ok ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่สำเร็จ';
+      btn.setAttribute('data-copied', ok ? '1' : '0');
+      window.setTimeout(() => {
+        if (span) span.textContent = prev || 'คัดลอกลิงก์ฝังข้อสอบ';
+        btn.removeAttribute('data-copied');
+      }, 1800);
+    });
+  }
+  function updateEmbedOpenFullHref(btnId) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    const isEmbed = document.documentElement.classList.contains('gg-embed-mode');
+    btn.hidden = !isEmbed;
+    if (isEmbed) btn.href = stripEmbedParam(window.location.href);
+  }
+
+  bindCopyQuizLinkButton('miCopyQuizLinkBtn', () => buildQuizEmbedUrl(window.location.href, { mode: state.activeMode, sub: state[`${state.activeMode}SubView`] || '', frontType: state.frontType, oktas: state.oktas, showIsobars: state.showIsobars ? 1 : 0 }));
+  updateEmbedOpenFullHref('miEmbedOpenFullBtn');
+  const miBridge = initBridgeMessenger({
+    labSlug: LAB_KEY,
+    onTheme({ colorMode }) {
+      if (colorMode === 'light' || colorMode === 'dark') {
+        document.documentElement.setAttribute('data-color-mode', colorMode);
+        document.documentElement.classList.toggle('dark', colorMode === 'dark');
+        cachedMetrics = null;
+        drawCurrent();
+      }
+    }
+  });
+  miBridge.notifyReady(state.activeMode);
   document.body.classList.toggle('mi-stage-view', state.activeMode !== 'charts');
   syncShowAllParams(false);
   renderSubViewBar();
