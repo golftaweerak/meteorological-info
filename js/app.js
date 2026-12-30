@@ -4,17 +4,18 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=34';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=34';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=34';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=34';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=34';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=34';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=34';
-import { renderLiveCharts } from './render/charts.js?v=34';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=35';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=35';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=35';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=35';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=35';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=35';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=35';
+import { renderLiveCharts } from './render/charts.js?v=35';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
+import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=10';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -1068,7 +1069,11 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     drawCurrent();
   });
 
-  window.addEventListener('pagehide', () => {
+  onWebGLContextChange((ev) => {
+  if (ev === 'restored') drawCurrent();
+});
+registerDprSettleCallback(() => drawCurrent());
+window.addEventListener('pagehide', () => {
     disposeWeatherDioramaEngine();
     disposeGlobeEngine();
   });

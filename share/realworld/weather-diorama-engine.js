@@ -1,5 +1,5 @@
 /**
- * Aurora Real-World Engine v3 — Orbitable 3D Weather Front & Tropical Cyclone Dioramas (WebGL2)
+ * Aurora Real-World Engine v3.6 — Orbitable 3D Weather Front & Tropical Cyclone Dioramas (WebGL2)
  * ZERO PRIMITIVE TOYS Standard:
  *   - Multi-octave fbm2D / ridgeFbm2D heightmap terrain with closed geological cutaway skirts
  *   - Soft radial-FBM volumetric THREE.Sprite cloud billboards (48-64 sprites) + translucent rain veil curtains
@@ -17,8 +17,18 @@ import {
   createFlowRibbon, updateFlowRibbon,
   buildHeightmapDiorama, createLayeredPuffBank, projectWorldPt,
   getSharedWebGLRenderer, setSharedRendererSize,
-  createCloudShadowPatch, updateCloudShadowPatch
+  createCloudShadowPatch, updateCloudShadowPatch,
+  withSceneEnvironment, onWebGLContextChange
 } from './diorama-core.js?v=10';
+
+let weatherCtxHookBound = false;
+function ensureWeatherContextRecovery() {
+  if (weatherCtxHookBound) return;
+  weatherCtxHookBound = true;
+  onWebGLContextChange((ev) => {
+    if (ev === 'lost' || ev === 'restored') disposeWeatherDioramaEngine();
+  });
+}
 
 // =========================================================================
 // 1. WEATHER FRONT 3D ORBIT DIORAMA (Mode 3B: Cold, Warm, Stationary, Occluded)
@@ -444,7 +454,10 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     heightFn: frontGroundHeight
   });
 
-  renderer.render(s.scene, s.camera);
+  ensureWeatherContextRecovery();
+  withSceneEnvironment(s.scene, renderer, () => {
+    renderer.render(s.scene, s.camera);
+  }, { isDark: opts?.isDark !== false, preset: 'diorama' });
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
 
   const tmp = new THREE.Vector3();
@@ -746,7 +759,10 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     waterY: s.seaY
   });
 
-  renderer.render(s.scene, s.camera);
+  ensureWeatherContextRecovery();
+  withSceneEnvironment(s.scene, renderer, () => {
+    renderer.render(s.scene, s.camera);
+  }, { isDark: opts?.isDark !== false, preset: 'diorama' });
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
 
   const tmp = new THREE.Vector3();
