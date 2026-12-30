@@ -4,18 +4,18 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=37';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=37';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=37';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=37';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=37';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=37';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=37';
-import { renderLiveCharts } from './render/charts.js?v=37';
-import { loadGeoData } from '../share/realworld/cartography-engine.js?v=10';
-import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=10';
-import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=10';
-import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=10';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=38';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=38';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=38';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=38';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=38';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=38';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=38';
+import { renderLiveCharts } from './render/charts.js?v=38';
+import { loadGeoData } from '../share/realworld/cartography-engine.js?v=11';
+import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=11';
+import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=11';
+import { onWebGLContextChange, registerDprSettleCallback } from '../share/realworld/diorama-core.js?v=11';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -24,7 +24,7 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=10';
+} from '../share/sim-gamification.js?v=11';
 
 const LAB_KEY = 'meteorological-info';
 

@@ -6,9 +6,9 @@
  * - Redundant encoding: solid active curve vs dashed baseline + marker dot
  */
 
-import { dbzToRainRate, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=37';
-import { computeFrontPassageSeries, computeFrontCrossSectionState } from '../core/physics-fronts-airmasses.js?v=37';
-import { computeCycloneCurve, computeCycloneTrackState } from '../core/physics-synoptic-map.js?v=37';
+import { dbzToRainRate, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=38';
+import { computeFrontPassageSeries, computeFrontCrossSectionState } from '../core/physics-fronts-airmasses.js?v=38';
+import { computeCycloneCurve, computeCycloneTrackState } from '../core/physics-synoptic-map.js?v=38';
 
 function prepCanvas(canvas, isDark) {
   if (!canvas) return null;
