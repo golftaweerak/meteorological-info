@@ -11,7 +11,7 @@ import {
   AIR_MASSES,
   computeAirMassModification,
   computeFrontCrossSectionState
-} from '../core/physics-fronts-airmasses.js?v=45';
+} from '../core/physics-fronts-airmasses.js?v=46';
 import {
   halton,
   getCleanLabelColors,
@@ -25,7 +25,7 @@ import {
   drawAnvilCbCloud,
   drawLowBezierCloud,
   drawCirrusBezier
-} from './backdrop.js?v=45';
+} from './backdrop.js?v=46';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=13';
 import { StreamlineField2D } from '../../share/realworld/flow-streamlines.js?v=13';
 import { renderFrontDiorama3D } from '../../share/realworld/weather-diorama-engine.js?v=13';

@@ -3,56 +3,65 @@
  * Pure ES Module (zero DOM/Canvas imports). Covers 1A..4B.
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=45';
-import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=45';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=45';
-import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=45';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=46';
+import { computeStationModel, STATION_NETWORK_PRESETS } from './physics-station-model.js?v=46';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=46';
+import { SYNOPTIC_SEASONS, computeCycloneTrackState } from './physics-synoptic-map.js?v=46';
 
 export const GLOSSARY_TERMS = {
   dBZ: {
     term: 'dBZ',
     titleTh: 'หน่วยค่าการสะท้อนเรดาร์',
-    descTh: 'เดซิเบลของปัจจัยการสะท้อนเรดาร์ (Z) ค่าสูงหมายถึงหยดฝนใหญ่หรือหนาแน่น เช่น 45–50 dBZ คือฝนหนัก และ > 55 dBZ มีโอกาสเกิดลูกเห็บ'
+    descTh: 'เดซิเบลของปัจจัยการสะท้อนเรดาร์ (Z) ค่าสูงหมายถึงหยดฝนใหญ่หรือหนาแน่น เช่น 45–50 dBZ คือฝนหนัก และ > 55 dBZ มีโอกาสเกิดลูกเห็บ',
+    formulaLatex: 'Z = 200\\,R^{1.6},\\quad \\mathrm{dBZ} = 10\\log_{10}Z'
   },
   Isobar: {
     term: 'Isobar (hPa)',
     titleTh: 'เส้นความกดอากาศเท่า',
-    descTh: 'เส้นที่ลากเชื่อมจุดที่มีความกดอากาศระดับน้ำทะเลเท่ากัน มักเว้นช่วงทุก 2 หรือ 4 hPa เส้นชิดกันหมายถึงลมแรง'
+    descTh: 'เส้นที่ลากเชื่อมจุดที่มีความกดอากาศระดับน้ำทะเลเท่ากัน มักเว้นช่วงทุก 2 หรือ 4 hPa เส้นชิดกันหมายถึงลมแรง',
+    formulaLatex: '\\vec{F}_{\\mathrm{PGF}} = -\\frac{1}{\\rho}\\nabla P,\\quad \\Delta P = 4\\ \\mathrm{hPa}'
   },
   StationModel: {
     term: 'Station Model',
     titleTh: 'สัญลักษณ์สถานีตรวจอากาศ',
-    descTh: 'แผนภาพมาตรฐานรอบวงกลมสถานี แสดงปริมาณเมฆ ทิศและกำลังลม (kt) อุณหภูมิ จุดน้ำค้าง สภาพอากาศ และรหัสความกด 3 หลัก (PPP)'
+    descTh: 'แผนภาพมาตรฐานรอบวงกลมสถานี แสดงปริมาณเมฆ ทิศและกำลังลม (kt) อุณหภูมิ จุดน้ำค้าง สภาพอากาศ และรหัสความกด 3 หลัก (PPP)',
+    formulaLatex: 'P = \\begin{cases}1000 + \\mathrm{PPP}/10 & (\\mathrm{PPP} < 500)\\\\ 900 + \\mathrm{PPP}/10 & (\\mathrm{PPP} \\ge 500)\\end{cases}'
   },
   DewPoint: {
     term: 'Dew Point (Td)',
     titleTh: 'อุณหภูมิจุดน้ำค้าง',
-    descTh: 'อุณหภูมิที่อากาศต้องเย็นตัวลง (ที่ความดันคงที่) จนอิ่มตัวด้วยไอน้ำ (RH 100%) และเริ่มควบแน่นเป็นน้ำค้างหรือเมฆ'
+    descTh: 'อุณหภูมิที่อากาศต้องเย็นตัวลง (ที่ความดันคงที่) จนอิ่มตัวด้วยไอน้ำ (RH 100%) และเริ่มควบแน่นเป็นน้ำค้างหรือเมฆ',
+    formulaLatex: 'e(T) = e_s(T_d),\\quad \\mathrm{RH} = 100\\frac{e}{e_s(T)}\\%'
   },
   ColdFront: {
     term: 'Cold Front',
     titleTh: 'แนวปะทะอากาศเย็น',
-    descTh: 'ขอบหน้าของมวลอากาศเย็นที่เคลื่อนเข้าเบียดอากาศอุ่นขึ้นอย่างชันและรวดเร็ว มักก่อเมฆ Cb ฝนฟ้าคะนอง และทำให้อุณหภูมิลดฮวบ'
+    descTh: 'ขอบหน้าของมวลอากาศเย็นที่เคลื่อนเข้าเบียดอากาศอุ่นขึ้นอย่างชันและรวดเร็ว มักก่อเมฆ Cb ฝนฟ้าคะนอง และทำให้อุณหภูมิลดฮวบ',
+    formulaLatex: '\\mathrm{slope} \\approx \\frac{1}{50}\\text{–}\\frac{1}{100}\\quad (\\mathrm{Cb,\\ }T\\downarrow)'
   },
   WarmFront: {
     term: 'Warm Front',
     titleTh: 'แนวปะทะอากาศอุ่น',
-    descTh: 'ขอบหน้าของมวลอากาศอุ่นที่เลื่อนไต่ขึ้นเหนืออากาศเย็นด้วยความชันน้อย เกิดลำดับเมฆเรียงชั้น (Ci → Cs → As → Ns) และฝนตกต่อเนื่อง'
+    descTh: 'ขอบหน้าของมวลอากาศอุ่นที่เลื่อนไต่ขึ้นเหนืออากาศเย็นด้วยความชันน้อย เกิดลำดับเมฆเรียงชั้น (Ci → Cs → As → Ns) และฝนตกต่อเนื่อง',
+    formulaLatex: '\\mathrm{slope} \\approx \\frac{1}{150}\\text{–}\\frac{1}{300}\\quad (\\mathrm{Ci}\\to\\mathrm{Cs}\\to\\mathrm{As}\\to\\mathrm{Ns})'
   },
   WVSatellite: {
     term: 'WV Satellite',
     titleTh: 'ภาพดาวเทียมช่วงไอน้ำ',
-    descTh: 'ช่วงคลื่นอินฟราเรดดูดกลืนไอน้ำ (~6.7 µm) ใช้ติดตามความชื้นและกระแสลมชั้นกลาง–บนแม้ยังไม่มีเมฆฝนก่อตัว'
+    descTh: 'ช่วงคลื่นอินฟราเรดดูดกลืนไอน้ำ (~6.7 µm) ใช้ติดตามความชื้นและกระแสลมชั้นกลาง–บนแม้ยังไม่มีเมฆฝนก่อตัว',
+    formulaLatex: '\\lambda_{\\mathrm{WV}} \\approx 6.7\\ \\mu\\mathrm{m}\\quad (\\mathrm{IR\\ 24\\ hr})'
   },
   WindDirection: {
     term: 'ทิศทางลม vs ทิศเคลื่อนที่',
     titleTh: 'ความต่างมาตรฐานทิศทางลมและทิศเคลื่อนที่พายุ',
-    descTh: 'สถานีตรวจอากาศ (Station Model) ระบุ “ทิศที่ลมพัดมาจาก” เช่น ลม NE คือพัดมาจากทิศตะวันออกเฉียงเหนือ ส่วนเรดาร์/เส้นทางพายุระบุ “ทิศทางการเคลื่อนที่มุ่งไป”'
+    descTh: 'สถานีตรวจอากาศ (Station Model) ระบุ “ทิศที่ลมพัดมาจาก” เช่น ลม NE คือพัดมาจากทิศตะวันออกเฉียงเหนือ ส่วนเรดาร์/เส้นทางพายุระบุ “ทิศทางการเคลื่อนที่มุ่งไป”',
+    formulaLatex: '\\theta_{\\mathrm{station}} = \\text{ทิศที่มา},\\quad \\theta_{\\mathrm{track}} = \\text{ทิศที่ไป}'
   },
   AirMassCode: {
     term: 'รหัสมวลอากาศ',
     titleTh: 'ความหมายรหัสมวลอากาศ (c/m + A/P/T)',
-    descTh: 'ตัวเล็กบอกความชื้นแหล่งกำเนิด: c = ภาคพื้นทวีป (แห้ง), m = ภาคพื้นสมุทร (ชื้น) • ตัวใหญ่บอกละติจูด/อุณหภูมิ: A = อาร์กติก (หนาวจัด), P = ขั้วโลก (เย็น), T = เขตร้อน (อุ่น/ร้อน)'
+    descTh: 'ตัวเล็กบอกความชื้นแหล่งกำเนิด: c = ภาคพื้นทวีป (แห้ง), m = ภาคพื้นสมุทร (ชื้น) • ตัวใหญ่บอกละติจูด/อุณหภูมิ: A = อาร์กติก (หนาวจัด), P = ขั้วโลก (เย็น), T = เขตร้อน (อุ่น/ร้อน)',
+    formulaLatex: '\\{\\mathrm{c,\\ m}\\} \\times \\{\\mathrm{A,\\ P,\\ T}\\}'
   }
 };
 

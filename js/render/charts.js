@@ -6,9 +6,9 @@
  * - Redundant encoding: solid active curve vs dashed baseline + marker dot
  */
 
-import { dbzToRainRate, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=45';
-import { computeFrontPassageSeries, computeFrontCrossSectionState } from '../core/physics-fronts-airmasses.js?v=45';
-import { computeCycloneCurve, computeCycloneTrackState } from '../core/physics-synoptic-map.js?v=45';
+import { dbzToRainRate, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=46';
+import { computeFrontPassageSeries, computeFrontCrossSectionState } from '../core/physics-fronts-airmasses.js?v=46';
+import { computeCycloneCurve, computeCycloneTrackState } from '../core/physics-synoptic-map.js?v=46';
 
 function prepCanvas(canvas, isDark) {
   if (!canvas) return null;
@@ -95,11 +95,12 @@ function drawSatChart(canvas, state, isDark) {
   const pw = w - pad.l - pad.r;
   const ph = h - pad.t - pad.b;
 
-  // 0-based percentage bars
+  // 0-based percentage bars with >= 14% top headroom above 100%
+  const satMax = 115;
   ctx.font = '500 10px Sarabun, sans-serif';
   ctx.strokeStyle = grid;
   for (let v = 0; v <= 100; v += 25) {
-    const gy = pad.t + ph - (v / 100) * ph;
+    const gy = pad.t + ph - (v / satMax) * ph;
     ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
     ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText(`${v}%`, pad.l - 6, gy + 3);
   }
@@ -109,16 +110,16 @@ function drawSatChart(canvas, state, isDark) {
   sat.objects.forEach((o, i) => {
     const bx = pad.l + i * slotW + slotW * 0.2;
     const bw = slotW * 0.6;
-    const bh = (o.brightness / 100) * ph;
+    const bh = (o.brightness / satMax) * ph;
     ctx.fillStyle = barColors[i];
     ctx.fillRect(bx, pad.t + ph - bh, bw, bh);
     ctx.fillStyle = ink; ctx.textAlign = 'center';
     ctx.fillText(`${o.brightness}%`, bx + bw / 2, pad.t + ph - bh - 4);
     ctx.fillStyle = muted;
-    ctx.fillText(w < 400 ? (compactNames[o.id] || o.id) : o.shortTh, bx + bw / 2, h - 18);
+    ctx.fillText(w < 400 ? (compactNames[o.id] || o.id) : o.shortTh, bx + bw / 2, h - 19);
   });
   ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText('ความสว่าง (%)', pad.l + 4, pad.t - 6);
-  ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.fillText('ชนิดเมฆและพื้นผิว', pad.l + pw / 2, h - 5);
+  ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.fillText('ชนิดเมฆและพื้นผิว', pad.l + pw / 2, h - 4);
 }
 
 function drawFrontChart(canvas, state, isDark) {
@@ -132,8 +133,9 @@ function drawFrontChart(canvas, state, isDark) {
   const ph = h - pad.t - pad.b;
 
   const pVals = series.map((s) => s.pressureHpa);
-  const pMin = Math.min(...pVals) - 2; // >= 10% headroom
-  const pMax = Math.max(...pVals) + 2;
+  const rawSpan = Math.max(4, Math.max(...pVals) - Math.min(...pVals));
+  const pMin = Math.min(...pVals) - rawSpan * 0.16;
+  const pMax = Math.max(...pVals) + rawSpan * 0.20;
   const span = pMax - pMin;
 
   ctx.strokeStyle = grid; ctx.font = '500 10px Sarabun, sans-serif';
@@ -189,7 +191,7 @@ function drawCycloneChart(canvas, state, isDark) {
   const pad = { l: 48, r: 16, t: 22, b: 36 };
   const pw = w - pad.l - pad.r;
   const ph = h - pad.t - pad.b;
-  const minP = 880; const maxP = 1020;
+  const minP = 880; const maxP = 1036;
   const minKt = 15; const maxKt = 130;
 
   ctx.strokeStyle = grid; ctx.font = '500 10px Sarabun, sans-serif';
@@ -225,7 +227,7 @@ function drawCycloneChart(canvas, state, isDark) {
   const ly = pad.t + ph - ((cur.centralPressureHpa - minP) / (maxP - minP)) * ph;
   ctx.fillStyle = '#059669';
   ctx.beginPath(); ctx.arc(lx, ly, 5.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText('ความกด (hPa)', pad.l + 4, pad.t + 11);
+  ctx.fillStyle = ink; ctx.textAlign = 'right'; ctx.fillText('ความกด (hPa)', pad.l + pw - 4, pad.t - 6);
   ctx.textAlign = 'center'; ctx.fillText('ความเร็วลมใกล้ศูนย์กลาง (kt)', pad.l + pw / 2, h - 8);
 }
 

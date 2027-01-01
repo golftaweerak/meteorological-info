@@ -3,10 +3,10 @@
  * Pure ES Module (zero DOM/Canvas imports).
  */
 
-import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=45';
-import { computeStationModel } from './physics-station-model.js?v=45';
-import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=45';
-import { computeCycloneTrackState } from './physics-synoptic-map.js?v=45';
+import { computeRadarProbe, computeSatelliteChannel } from './physics-remote-sensing.js?v=46';
+import { computeStationModel } from './physics-station-model.js?v=46';
+import { computeAirMassModification, computeFrontCrossSectionState } from './physics-fronts-airmasses.js?v=46';
+import { computeCycloneTrackState } from './physics-synoptic-map.js?v=46';
 
 export function canUnlockMissionSolve({ attempts = 0, hintViewed = false } = {}) {
   return Boolean(Number(attempts) >= 1 || hintViewed);

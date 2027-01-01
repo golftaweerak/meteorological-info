@@ -954,6 +954,13 @@ body.mi-split-active .mi-first-tip {
 html.dark .mi-term-popover, html[data-color-mode="dark"] .mi-term-popover { background: rgba(9, 17, 30, 0.98); color: #f1f5f9; box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.65); }
 .mi-term-popover strong { display: block; margin-bottom: 0.28rem; color: var(--accent); font-family: var(--gg-font-heading); font-size: 0.82rem; line-height: 1.45; }
 .mi-term-popover p { margin: 0; color: inherit; line-height: 1.68; }
+.mi-term-formula, .mi-chart-formula { margin-top: 0.35rem; padding: 0.25rem 0.48rem; border-radius: 0.45rem; background: rgba(4, 120, 87, 0.08); border: 1px solid rgba(4, 120, 87, 0.20); color: #065f46; font-size: 0.76rem; line-height: 1.5; overflow-x: auto; }
+html.dark .mi-term-formula, html[data-color-mode="dark"] .mi-term-formula, html.dark .mi-chart-formula, html[data-color-mode="dark"] .mi-chart-formula { background: rgba(52, 211, 153, 0.10); border-color: rgba(110, 231, 183, 0.24); color: #a7f3d0; }
+.mi-chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.32rem 0.68rem; margin: 0.3rem 0 0.4rem; font-size: 0.72rem; line-height: 1.4; }
+.mi-chart-legend > span { display: inline-block; vertical-align: middle; }
+.mi-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: -0.35rem; }
+.mi-sw-dash { width: 14px; height: 0; border-top: 2px dashed #475569; border-radius: 0; }
+html.dark .mi-sw-dash, html[data-color-mode="dark"] .mi-sw-dash { border-top-color: #cbd5e1; }
 .mi-mission-explain { margin: 0.4rem 0 0; padding: 0.38rem 0.54rem; border-radius: 0.55rem; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-main); font-size: 0.72rem; line-height: 1.5; }
 .mi-mini-btn:disabled { opacity: 0.46; cursor: not-allowed; }
 .mi-charts-sheet-btn { margin-top: 0.55rem; min-height: 36px; padding: 0 14px; border-radius: 9999px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: var(--gg-font-body); font-size: 0.8rem; font-weight: 600; cursor: pointer; }

@@ -4,7 +4,7 @@
  * Strictly ZERO ctx.roundRect calls! Uses Halton Float32Array rain particles & Bezier clouds.
  */
 
-import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=45';
+import { getRadarStormCells, computeRadarProbe, computeSatelliteChannel } from '../core/physics-remote-sensing.js?v=46';
 import {
   halton,
   getCleanLabelColors,
@@ -18,7 +18,7 @@ import {
   drawSoftLowCloud,
   drawSoftCirrus,
   getSoftCloudStamp
-} from './backdrop.js?v=45';
+} from './backdrop.js?v=46';
 import { drawAsiaThailandBasemap } from '../../share/realworld/cartography-engine.js?v=13';
 
 const RAIN_N = 32;
@@ -245,12 +245,25 @@ function render1ARadar(ctx, stageRect, state, timeSec, opts) {
     const cloudH = Math.max(54, Math.min(130, (probe.dbz / 65) * (h * 0.46) + 28));
     const cbCenterX = rx + rw * 0.5;
 
-    // Subtle backdrop
+    // Subtle backdrop with crisp Light-Mode contrast & altitude reference ticks (0 / 5 / 10 km)
     const bg = ctx.createLinearGradient(0, y + 20, 0, groundBaseY);
-    bg.addColorStop(0, isDark ? 'rgba(6, 11, 25, 0.25)' : 'rgba(186, 230, 253, 0.42)');
-    bg.addColorStop(1, isDark ? 'rgba(6, 78, 59, 0.18)' : 'rgba(224, 242, 254, 0.50)');
+    bg.addColorStop(0, isDark ? 'rgba(6, 11, 25, 0.36)' : 'rgba(100, 116, 139, 0.28)');
+    bg.addColorStop(0.55, isDark ? 'rgba(15, 23, 42, 0.26)' : 'rgba(148, 163, 184, 0.22)');
+    bg.addColorStop(1, isDark ? 'rgba(6, 78, 59, 0.22)' : 'rgba(186, 230, 253, 0.42)');
     ctx.fillStyle = bg;
     ctx.fillRect(rx, y + 22, rw, groundBaseY - (y + 22));
+    ctx.save();
+    ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(30,41,59,0.22)';
+    ctx.setLineDash([3, 4]);
+    ctx.font = '600 9px Sarabun, sans-serif';
+    ctx.fillStyle = isDark ? '#94a3b8' : '#334155';
+    ctx.textAlign = 'left';
+    for (const [frac, kmLbl] of [[0.14, '10 km'], [0.54, '5 km'], [0.96, '0 km']]) {
+      const gy = y + 22 + frac * (groundBaseY - (y + 22));
+      ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
+      ctx.fillText(kmLbl, rx + 4, gy - 3);
+    }
+    ctx.restore();
 
     // Multi-ridge curved terrain
     const tg = ctx.createLinearGradient(0, ridgeTopY, 0, groundBaseY + 20);

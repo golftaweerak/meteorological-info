@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meteorological-info-';
-const CACHE_NAME = 'meteorological-info-v45';
+const CACHE_NAME = 'meteorological-info-v46';
 
 const PRECACHE_URLS = [
   './',
@@ -33,8 +33,6 @@ const PRECACHE_URLS = [
   './share/vendor/three.core.min.js',
   './share/vendor/d3-geo.min.js',
   './share/vendor/topojson-client.min.js',
-  './share/geo/world-110m.topo.json',
-  './share/geo/asia-thailand-50m.topo.json',
   './share/realworld/cartography-engine.js',
   './share/realworld/diorama-core.js',
   './share/realworld/globe-engine.js',
@@ -54,6 +52,11 @@ const PRECACHE_URLS = [
   './share/fonts/sarabun-600-latin.woff2',
   './share/fonts/sarabun-700-thai.woff2',
   './share/fonts/sarabun-700-latin.woff2',
+];
+
+const DEFERRED_WARM_URLS = [
+  './share/geo/world-110m.topo.json',
+  './share/geo/asia-thailand-50m.topo.json'
 ];
 
 function isCacheable(res) {
@@ -92,6 +95,19 @@ self.addEventListener('activate', (event) => {
           .map((oldKey) => caches.delete(oldKey))
       )
     ).then(() => self.clients.claim())
+      .then(() => {
+        setTimeout(() => {
+          caches.open(CACHE_NAME).then((cache) => {
+            Promise.allSettled(
+              DEFERRED_WARM_URLS.map((u) =>
+                cache.match(u, { ignoreSearch: true }).then((hit) =>
+                  hit ? null : fetch(u).then((res) => (isCacheable(res) ? cache.put(u, res) : null)).catch(() => null)
+                )
+              )
+            );
+          }).catch(() => {});
+        }, 2000);
+      })
   );
 });
 
@@ -135,7 +151,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => matchCurrentCache(req, { ignoreSearch: true }))
+        .catch(() => matchCurrentCache(req, { ignoreSearch: true }).then((cached) => cached || Response.error()))
     );
     return;
   }
@@ -151,7 +167,7 @@ self.addEventListener('fetch', (event) => {
           );
         }
         return res;
-      });
+      }).catch(() => Response.error());
     })
   );
 });

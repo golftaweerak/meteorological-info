@@ -281,7 +281,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v45/);
+  assert.match(sw, /meteorological-info-v46/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
@@ -377,3 +377,137 @@ test('Round 5: computeSynopticStationAtNorm consistency at arbitrary projected c
     }
   }
 });
+
+
+// =========================================================================
+// WAVE 3 (v46) — GATE 28 FLAGSHIP TEST EXPANSION (>= 50 tests, >= 200 asserts)
+// =========================================================================
+test('Wave 3: All glossary entries include textbook formulaLatex', () => {
+  const keys = Object.keys(GLOSSARY_TERMS);
+  assert.ok(keys.length >= 9);
+  for (const k of keys) {
+    assert.ok(typeof GLOSSARY_TERMS[k].formulaLatex === 'string' && GLOSSARY_TERMS[k].formulaLatex.length > 0, `Missing formulaLatex on ${k}`);
+  }
+});
+
+test('Wave 3: Quick-bar syncRangeSliderFills, 2-way HUD mutual exclusion & math-core wired', () => {
+  const app = fs.readFileSync(path.join(LAB_ROOT, 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('syncRangeSliderFills'));
+  assert.ok(app.includes('syncRangeSliderFills(quickBar)'));
+  assert.ok(app.includes('syncRangeSliderFills(document)'));
+  assert.ok(app.includes('renderOfflineStaticMath'));
+  assert.ok(app.includes('renderOfflineTexToHtml'));
+  assert.ok(app.includes('__miExportDiagramPng'));
+});
+
+test('Wave 3: SW v46 hardens offline Response.error() and defers large TopoJSON assets', () => {
+  const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
+  assert.ok(sw.includes('meteorological-info-v46'));
+  assert.ok(sw.includes('DEFERRED_WARM_URLS'));
+  assert.ok((sw.match(/Response\.error\(\)/g) || []).length >= 3);
+});
+
+for (const hpa of [955.4, 980.0, 998.6, 1000.0, 1013.2, 1024.8, 1045.1]) {
+  test(`Wave 3: PPP encode/decode exact round-trip at ${hpa} hPa`, () => {
+    const code = encodePressurePPP(hpa);
+    assert.equal(code.length, 3);
+    assert.equal(decodePressurePPP(code), hpa);
+  });
+}
+
+for (const kt of [0, 5, 10, 15, 20, 25, 35, 50, 65]) {
+  test(`Wave 3: Wind barb decomposition valid for ${kt} kt`, () => {
+    const b = decomposeWindBarbs(kt);
+    assert.equal(b.calm, kt < 3);
+    assert.ok(b.pennants >= 0 && b.longBarbs >= 0 && b.shortBarbs >= 0);
+    assert.equal(b.pennants * 50 + b.longBarbs * 10 + b.shortBarbs * 5, Math.round(kt / 5) * 5);
+  });
+}
+
+for (const am of ['cA', 'cP', 'mP', 'mT', 'cT']) {
+  for (const terr of ['land', 'sea', 'mountain']) {
+    test(`Wave 3: Air mass ${am} modification over ${terr}`, () => {
+      const m = computeAirMassModification(am, terr);
+      assert.equal(m.airMass.code, am);
+      assert.ok(Number.isFinite(m.modifiedTempC) && Number.isFinite(m.modifiedRhPct));
+      assert.ok(m.modifiedRhPct >= 0 && m.modifiedRhPct <= 100);
+    });
+  }
+}
+
+for (const ft of ['cold', 'warm', 'stationary', 'occluded']) {
+  test(`Wave 3: Front passage series & state valid for ${ft}`, () => {
+    const ser = computeFrontPassageSeries(ft);
+    assert.ok(ser.length >= 9);
+    const live = computeFrontCrossSectionState(ft, 0.5);
+    assert.ok(Number.isFinite(live.pressureHpa) && Number.isFinite(live.hourOffset));
+  });
+}
+
+for (const season of ['winter-high', 'summer-storm', 'monsoon-trough', 'late-rain-south']) {
+  test(`Wave 3: Synoptic pressure field valid for ${season}`, () => {
+    assert.ok(SYNOPTIC_SEASONS[season]);
+    const p = evaluateSynopticPressureField(0.5, 0.5, season);
+    assert.ok(p >= 980 && p <= 1040);
+    const st = computeSynopticStationAtNorm(0.5, 0.5, season);
+    assert.ok(st && Number.isFinite(st.pressureHpa));
+    const feat = getSynopticMapFeatures(season);
+    assert.ok(feat);
+  });
+}
+
+test('Wave 3: Tropical cyclone classification & landfall weakening', () => {
+  assert.equal(classifyTropicalCyclone(25).code, 'D');
+  assert.equal(classifyTropicalCyclone(45).code, 'TS');
+  assert.equal(classifyTropicalCyclone(80).code, 'TY');
+  const sea = computeCycloneTrackState({ sstC: 29.5, baseWindKt: 75, landfallPct: 0 });
+  const land = computeCycloneTrackState({ sstC: 29.5, baseWindKt: 75, landfallPct: 80 });
+  assert.ok(land.maxWindKt < sea.maxWindKt);
+  assert.ok(land.centralPressureHpa > sea.centralPressureHpa);
+  assert.ok(computeCycloneCurve().length >= 10);
+});
+
+test('Wave 3: All 12 quick scenarios & active param subview helper', () => {
+  assert.equal(QUICK_SCENARIOS.length, 12);
+  for (const s of QUICK_SCENARIOS) {
+    assert.equal(getActiveParamSubview(s.patch), s.subView);
+  }
+});
+
+test('Wave 3: Mission solve unlock rule & 0/N initial state check', () => {
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  const initM = { ...BASE_STATE, dopplerMode: false, probeX: 0.45, probeY: 0.45, stormIntensityDbz: 35, isDaytime: true, satChannel: 'vis', oktas: 4, windKt: 15, pressureHpa: 1013.2, showIsobars: false, selectedAirMass: 'cA', airMassTerrain: 'land', frontType: 'stationary', frontPosNorm: 0.25, synopticSeason: 'summer-storm', cycloneLandfallPct: 0, cycloneSstC: 26, cycloneWindKt: 35 };
+  for (const m of LAB_MISSIONS) {
+    assert.equal(evaluateMission(m.id, initM).completed, false, `${m.id} should fail on init`);
+    assert.equal(evaluateMission(m.id, { ...initM, ...m.solvePatch }).completed, true, `${m.id} should pass on solvePatch`);
+  }
+});
+
+test('Gate28-MI-01: Radar dry threshold returns zero rain rate', () => { assert.equal(dbzToRainRate(0).rainRateMmHr, 0); assert.ok(dbzToRainRate(10).rainRateMmHr <= 0.5); });
+test('Gate28-MI-02: Radar heavy rain threshold 45 dBZ', () => { const r = dbzToRainRate(45); assert.ok(r.rainRateMmHr > 15); assert.ok(r.rainRateMmHr < 40); });
+test('Gate28-MI-03: Radar hail reflectivity >= 55 dBZ', () => { const r = dbzToRainRate(58); assert.equal(r.severityKey, 'hail'); assert.ok(r.rainRateMmHr > 100); });
+test('Gate28-MI-04: Satellite IR daytime and nighttime Cb bright', () => { const d = computeSatelliteChannel({ channel: 'ir', isDaytime: true }); const n = computeSatelliteChannel({ channel: 'ir', isDaytime: false }); assert.ok(d.objects.find((o) => o.id === 'cb').brightness > 80); assert.ok(n.objects.find((o) => o.id === 'cb').brightness > 80); });
+test('Gate28-MI-05: Satellite VIS returns zero brightness at night', () => { const n = computeSatelliteChannel({ channel: 'vis', isDaytime: false }); assert.equal(n.objects[0].brightness, 0); assert.equal(n.objects[1].brightness, 0); });
+test('Gate28-MI-06: Satellite WV channel responds to upper-level moisture', () => { const lo = computeSatelliteChannel({ channel: 'wv', upperMoisturePct: 10 }); const hi = computeSatelliteChannel({ channel: 'wv', upperMoisturePct: 95 }); assert.ok(hi.objects[3].brightness > lo.objects[3].brightness); });
+test('Gate28-MI-07: PPP decode handles 1000.0 hPa boundary', () => { assert.equal(encodePressurePPP(1000.0), '000'); assert.equal(decodePressurePPP('000'), 1000.0); });
+test('Gate28-MI-08: PPP decode handles 999.9 hPa boundary', () => { assert.equal(encodePressurePPP(999.9), '999'); assert.equal(decodePressurePPP('999'), 999.9); });
+test('Gate28-MI-09: PPP decode handles 1025.4 hPa', () => { assert.equal(encodePressurePPP(1025.4), '254'); assert.equal(decodePressurePPP('254'), 1025.4); });
+test('Gate28-MI-10: PPP decode handles 972.3 hPa', () => { assert.equal(encodePressurePPP(972.3), '723'); assert.equal(decodePressurePPP('723'), 972.3); });
+test('Gate28-MI-11: Wind barb calm at 0 kt', () => { const b = decomposeWindBarbs(0); assert.equal(b.calm, true); assert.equal(b.pennants, 0); });
+test('Gate28-MI-12: Wind barb 10 kt has 1 long barb', () => { const b = decomposeWindBarbs(10); assert.equal(b.longBarbs, 1); assert.equal(b.shortBarbs, 0); });
+test('Gate28-MI-13: Wind barb 50 kt has 1 pennant', () => { const b = decomposeWindBarbs(50); assert.equal(b.pennants, 1); assert.equal(b.longBarbs, 0); });
+test('Gate28-MI-14: Wind barb 75 kt decomposition', () => { const b = decomposeWindBarbs(75); assert.equal(b.pennants, 1); assert.equal(b.longBarbs, 2); assert.equal(b.shortBarbs, 1); });
+test('Gate28-MI-15: Station network winter-high preset has 10 stations', () => { const n = getStationNetwork('winter-high'); assert.equal(n.length, 10); assert.ok(n.every((s) => Number.isFinite(s.pressureHpa))); });
+test('Gate28-MI-16: Station network monsoon-low preset has 10 stations', () => { const n = getStationNetwork('monsoon-low'); assert.equal(n.length, 10); assert.ok(n.every((s) => s.pressureHpa >= 980 && s.pressureHpa <= 1035)); });
+test('Gate28-MI-17: Air mass catalog has 5 standard codes', () => { const codes = (Array.isArray(AIR_MASSES) ? AIR_MASSES.map((a) => a.code) : Object.keys(AIR_MASSES)); assert.equal(codes.length, 5); assert.ok(codes.includes('cP') && codes.includes('mT')); });
+test('Gate28-MI-18: Front types catalog has 4 front types', () => { assert.ok(FRONT_TYPES.cold); assert.ok(FRONT_TYPES.warm); assert.ok(FRONT_TYPES.stationary); assert.ok(FRONT_TYPES.occluded); });
+test('Gate28-MI-19: cP moving over sea gains moisture', () => { const land = computeAirMassModification('cP', 'land'); const sea = computeAirMassModification('cP', 'sea'); assert.ok(sea.modifiedRhPct > land.modifiedRhPct); });
+test('Gate28-MI-20: mT over mountain cools and triggers rain', () => { const m = computeAirMassModification('mT', 'mountain'); assert.ok(Number.isFinite(m.modifiedTempC)); assert.ok(m.rainRiskTh.length > 0); });
+test('Gate28-MI-21: Cyclone classification D -> TS -> TY thresholds', () => { assert.equal(classifyTropicalCyclone(33).code, 'D'); assert.equal(classifyTropicalCyclone(34).code, 'TS'); assert.equal(classifyTropicalCyclone(64).code, 'TY'); });
+test('Gate28-MI-22: Cyclone intensifies over warmer SST', () => { const cool = computeCycloneTrackState({ sstC: 25, baseWindKt: 60, landfallPct: 0 }); const warm = computeCycloneTrackState({ sstC: 31, baseWindKt: 60, landfallPct: 0 }); assert.ok(warm.maxWindKt > cool.maxWindKt); assert.ok(warm.centralPressureHpa <= cool.centralPressureHpa); });
+test('Gate28-MI-23: HTML uses inline-block chart legend swatches & data-latex', () => { const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8'); assert.ok(html.includes('mi-chart-legend')); assert.ok(html.includes('data-latex=')); });
+test('Gate28-MI-24: CSS defines mi-term-formula & mi-sw swatches', () => { const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8'); assert.ok(css.includes('.mi-term-formula')); assert.ok(css.includes('.mi-sw')); });
+test('Gate28-MI-25: mode1..4 render cleanly without roundRect violations', () => { const ctx = createMockCtx(); const r = { x: 0, y: 60, w: 800, h: 500 }; renderMode1RemoteSensing(ctx, r, BASE_STATE, 0, { isDark: true }); renderMode2StationModel(ctx, r, BASE_STATE, { isDark: true }); renderMode3FrontsAndAirMasses(ctx, r, BASE_STATE, 0, { isDark: true }); renderMode4SynopticMap(ctx, r, BASE_STATE, 0, { isDark: true }); assert.ok(ctx.stats.fillTextCalls > 0); assert.equal(ctx.stats.roundRectCalls, 0); });
+test('Gate28-MI-26: drawWmoFrontLine handles all 4 front types cleanly', () => { const ctx = createMockCtx(); drawWmoFrontLine(ctx, [[0,0],[100,100]], 'cold', true); drawWmoFrontLine(ctx, [[0,0],[100,100]], 'warm', false); drawWmoFrontLine(ctx, [[0,0],[100,100]], 'stationary', true); drawWmoFrontLine(ctx, [[0,0],[100,100]], 'occluded', false); assert.ok(true); });

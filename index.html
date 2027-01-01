@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
-  <link rel="stylesheet" href="./styles/main.css?v=45">
+  <link rel="stylesheet" href="./styles/main.css?v=46">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
 
@@ -500,22 +500,26 @@
       <div class="mi-chart-grid">
         <article class="mi-chart-card">
           <h2>ความสัมพันธ์ dBZ กับอัตราฝน (mm/hr)</h2>
-          <p>สมการ Z = 200 R<sup>1.6</sup> • เส้นประ = เกณฑ์ฝนหนัก (45 dBZ)</p>
+          <div class="mi-chart-formula" data-latex="Z = 200\,R^{1.6},\quad \mathrm{dBZ} = 10\log_{10}Z">Z = 200 R<sup>1.6</sup></div>
+          <p class="mi-chart-legend"><span class="mi-sw" style="background:#2563eb"></span><span>อัตราฝน (mm/hr)</span><span class="mi-sw" style="background:#059669"></span><span>จุดสำรวจ</span><span class="mi-sw mi-sw-dash"></span><span>เกณฑ์ 45 dBZ</span></p>
           <canvas id="miChartRadar" class="mi-chart-canvas" role="img" aria-label="กราฟอัตราฝนเทียบ dBZ"></canvas>
         </article>
         <article class="mi-chart-card">
           <h2>ความสว่างภาพดาวเทียม (%)</h2>
-          <p>เปรียบเทียบวัตถุ 4 ชนิดตามช่วงคลื่นที่เลือก (ฐานเริ่มที่ 0%)</p>
+          <div class="mi-chart-formula" data-latex="\mathrm{VIS}\ (0.6\ \mu\mathrm{m}),\ \mathrm{IR}\ (10.8\ \mu\mathrm{m}),\ \mathrm{WV}\ (6.7\ \mu\mathrm{m})">VIS 0.6 µm • IR 10.8 µm • WV 6.7 µm</div>
+          <p class="mi-chart-legend"><span class="mi-sw" style="background:#2563eb"></span><span>Cb</span><span class="mi-sw" style="background:#059669"></span><span>St</span><span class="mi-sw" style="background:#6366f1"></span><span>Ci</span><span class="mi-sw" style="background:#d97706"></span><span>พื้นดิน</span></p>
           <canvas id="miChartSat" class="mi-chart-canvas" role="img" aria-label="กราฟความสว่างภาพดาวเทียม"></canvas>
         </article>
         <article class="mi-chart-card">
           <h2>ความกดอากาศขณะแนวปะทะผ่าน (hPa)</h2>
-          <p>ช่วงเวลาก่อน–หลัง 12 ชั่วโมง (เส้นประ = เวลาผ่านสถานี)</p>
+          <div class="mi-chart-formula" data-latex="P(t)\ \text{รอบ}\ t=0\quad (-12 \to +12\ \mathrm{hr})">P(t) รอบ t = 0 (−12 ถึง +12 hr)</div>
+          <p class="mi-chart-legend"><span class="mi-sw" style="background:#2563eb"></span><span>ความกดอากาศ</span><span class="mi-sw" style="background:#059669"></span><span>ตำแหน่งสถานี</span><span class="mi-sw mi-sw-dash"></span><span>เวลา t = 0</span></p>
           <canvas id="miChartFront" class="mi-chart-canvas" role="img" aria-label="กราฟความกดอากาศแนวปะทะ"></canvas>
         </article>
         <article class="mi-chart-card">
           <h2>ความกดศูนย์กลาง (hPa) vs ความเร็วลมพายุหมุน (kt)</h2>
-          <p>เกณฑ์กรมอุตุนิยมวิทยา: TS (34 kt) และ TY (64 kt)</p>
+          <div class="mi-chart-formula" data-latex="P_c = P_{\mathrm{env}} - \Delta P(v_{\max})">P<sub>c</sub> = P<sub>env</sub> − ΔP(v<sub>max</sub>)</div>
+          <p class="mi-chart-legend"><span class="mi-sw" style="background:#6366f1"></span><span>เส้นโค้ง P–v</span><span class="mi-sw" style="background:#059669"></span><span>พายุปัจจุบัน</span><span class="mi-sw mi-sw-dash"></span><span>TS 34 / TY 64 kt</span></p>
           <canvas id="miChartCyclone" class="mi-chart-canvas" role="img" aria-label="กราฟความกดอากาศและลมพายุหมุนเขตร้อน"></canvas>
         </article>
       </div>
@@ -556,7 +560,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
-    import { initMeteoInfoApp } from './js/app.js?v=45';
+    import { initMeteoInfoApp } from './js/app.js?v=46';
     initMeteoInfoApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

@@ -4,14 +4,16 @@
  * Mission HUD hiding Mechanism Bar, Hardened Split 50:50 & Offline PWA.
  */
 
-import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=45';
-import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=45';
-import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=45';
-import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=45';
-import { renderMode2StationModel } from './render/mode2-station-model.js?v=45';
-import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=45';
-import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=45';
-import { renderLiveCharts } from './render/charts.js?v=45';
+import { QUICK_SCENARIOS, GLOSSARY_TERMS, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=46';
+import { LAB_MISSIONS, evaluateMission, canUnlockMissionSolve } from './core/missions.js?v=46';
+import { drawStaticBackdrop, getDefaultLayerVisibility } from './render/backdrop.js?v=46';
+import { renderMode1RemoteSensing, getLastRadarDisc } from './render/mode1-remote-sensing.js?v=46';
+import { renderMode2StationModel } from './render/mode2-station-model.js?v=46';
+import { renderMode3FrontsAndAirMasses, getLastAirMassRegions } from './render/mode3-fronts-airmasses.js?v=46';
+import { renderMode4SynopticMap } from './render/mode4-synoptic-map.js?v=46';
+import { renderLiveCharts } from './render/charts.js?v=46';
+import { syncRangeSliderFills } from '../share/aurora-sidebar.js?v=13';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from '../share/math-core.js?v=13';
 import { loadGeoData } from '../share/realworld/cartography-engine.js?v=13';
 import { disposeGlobeEngine } from '../share/realworld/globe-engine.js?v=13';
 import { disposeWeatherDioramaEngine } from '../share/realworld/weather-diorama-engine.js?v=13';
@@ -273,7 +275,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     return cachedMetrics;
   }
 
-  function drawFrame() {
+  function drawFrame(extraOpts = {}) {
     if (!canvas || !ctx || state.activeMode === 'charts') return;
     const isOrbit = (state.activeMode === 'mode3' && state.mode3SubView === '3B') || (state.activeMode === 'mode4' && state.mode4SubView === '4B');
     canvas.classList.toggle('is-grabbable', isOrbit);
@@ -285,14 +287,15 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
       canvas.height = th;
     }
     ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
-    drawStaticBackdrop(ctx, m.width, m.height, m.isDark, m.dpr);
+    const printWhite = Boolean(extraOpts.printWhite);
+    drawStaticBackdrop(ctx, m.width, m.height, printWhite ? false : m.isDark, m.dpr);
 
     const stageRect = { x: 0, y: m.topSafe, w: m.width, h: Math.max(150, m.height - m.topSafe - m.bottomSafe) };
     resetCanvasOverlayRects();
     const urlViewMi = (new URLSearchParams(window.location.search || '').get('view') || '').toLowerCase();
     const preferDiagram2D = document.documentElement.classList.contains('gg-embed-mode') && urlViewMi !== '3d';
     const hudAvoidRects = measureStageHudAvoidRects(canvas);
-    const opts = { isDark: m.isDark, dpr: m.dpr, dtSec: state.playing ? lastDtSec : 0, camera3d, preferDiagram2D, avoidRects: hudAvoidRects };
+    const opts = { isDark: printWhite ? false : m.isDark, dpr: m.dpr, dtSec: state.playing ? lastDtSec : 0, camera3d, preferDiagram2D, avoidRects: hudAvoidRects, printWhite };
 
     let res = { droppedLabels: 0, pillRects: 0 };
     if (state.activeMode === 'mode1') res = renderMode1RemoteSensing(ctx, stageRect, state, simTimeSec, opts) || res;
@@ -368,8 +371,13 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     if (!activeMissionId) {
       const wasVisible = !missionHud.hidden;
       missionHud.hidden = true;
-      if (mechBar) mechBar.hidden = false;
+      if (mechBar) mechBar.hidden = state.activeMode === 'charts';
       if (wasVisible) invalidateMetrics();
+      return;
+    }
+    if (state.activeMode === 'charts') {
+      missionHud.hidden = true;
+      if (mechBar) mechBar.hidden = true;
       return;
     }
     const wasHidden = missionHud.hidden;
@@ -585,6 +593,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
         + sld('cycloneWindKt', 'ลมตั้งต้น', 20, 110, 5, state.cycloneWindKt, `${state.cycloneWindKt} kt`);
     }
     quickBar.innerHTML = html;
+    syncRangeSliderFills(quickBar);
     quickBar.querySelectorAll('input[data-mqq-key]').forEach((inp) => {
       const k = inp.getAttribute('data-mqq-key');
       inp.addEventListener('input', () => {
@@ -724,6 +733,7 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     document.querySelectorAll('[data-layer-sync]').forEach((el) => { el.checked = Boolean(state.layers[el.getAttribute('data-layer-sync')]); });
     syncDependentStates();
     syncAdvancedIndicators();
+    syncRangeSliderFills(document);
     if (!opts.skipQuick && (quickBarOpen || (window.innerWidth < 1100 && window.innerHeight > 540)) && !quickBar?.contains(document.activeElement)) {
       renderQuickControls();
     }
@@ -1052,10 +1062,15 @@ export function initMeteoInfoApp({ initAuroraSidebar, toggleColorMode }) {
     drawCurrent();
   });
 
-  // Mechanism collapse & Mission HUD actions
+  // Mechanism collapse (strict 2-way mutual exclusion with Mission HUD) & Mission HUD actions
   document.getElementById('miMechToggleBtn')?.addEventListener('click', (e) => {
     const body = document.getElementById('miMechBody');
     const hide = !body.hidden;
+    if (!hide && activeMissionId) {
+      activeMissionId = null;
+      if (missionHud) missionHud.hidden = true;
+      invalidateMetrics();
+    }
     body.hidden = hide;
     e.currentTarget.textContent = hide ? 'ขยาย' : 'ย่อ';
     e.currentTarget.setAttribute('aria-expanded', String(!hide));
@@ -1178,7 +1193,10 @@ window.addEventListener('pagehide', () => {
     activeTermBtn = trigger;
     termOpenedByHover = fromHover;
     trigger.setAttribute('aria-expanded', 'true');
-    termPop.innerHTML = `<strong>${entry.term} — ${entry.titleTh}</strong><p>${entry.descTh}</p>`;
+    const formulaHtml = entry.formulaLatex
+      ? `<div class="mi-term-formula">${renderOfflineTexToHtml(entry.formulaLatex, false)}</div>`
+      : '';
+    termPop.innerHTML = `<strong>${entry.term} — ${entry.titleTh}</strong><p>${renderOfflineMixedHtml(entry.descTh)}</p>${formulaHtml}`;
     termPop.hidden = false;
     const tr = trigger.getBoundingClientRect();
     const vw = window.innerWidth || 360;
@@ -1295,6 +1313,7 @@ window.addEventListener('pagehide', () => {
     }
   });
   miBridge.notifyReady(state.activeMode);
+  renderOfflineStaticMath(document);
   document.body.classList.toggle('mi-stage-view', state.activeMode !== 'charts');
   syncShowAllParams(false);
   renderSubViewBar();
@@ -1307,4 +1326,10 @@ window.addEventListener('pagehide', () => {
     invalidateMetrics();
     drawCurrent();
   });
+  window.__miExportDiagramPng = () => {
+    drawFrame({ printWhite: true });
+    const url = canvas ? canvas.toDataURL('image/png') : '';
+    drawFrame({ printWhite: false });
+    return url;
+  };
 }
