@@ -281,7 +281,7 @@ test('Hygiene: Zero-Emoji, Zero roundRect, Zero ?v=1..3, v5 SW, Real-World Engin
   }
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /meteorological-info-v46/);
+  assert.match(sw, /meteorological-info-v47/);
   assert.equal(sw.includes('mode34-preview.js'), false);
   for (const asset of [
     'share/vendor/three.module.min.js',
@@ -402,7 +402,7 @@ test('Wave 3: Quick-bar syncRangeSliderFills, 2-way HUD mutual exclusion & math-
 
 test('Wave 3: SW v46 hardens offline Response.error() and defers large TopoJSON assets', () => {
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('meteorological-info-v46'));
+  assert.ok(sw.includes('meteorological-info-v47'));
   assert.ok(sw.includes('DEFERRED_WARM_URLS'));
   assert.ok((sw.match(/Response\.error\(\)/g) || []).length >= 3);
 });
