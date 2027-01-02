@@ -3,7 +3,7 @@
  * IPST ว30162 บทที่ 10 • Zero DOM / Canvas imports. Safe for Node.js unit tests.
  */
 
-import { encodePressurePPP } from './physics-station-model.js?v=49';
+import { encodePressurePPP } from './physics-station-model.js?v=50';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
